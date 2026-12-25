@@ -13,7 +13,9 @@ Related documents:
 
 - It starts at the shop door once the rolls are boxed. The map on the wall starts the same ride for fun, off the record.
 - The player picks a bike colour, points where to go, and clicks by a door to toss a parcel. Clove keeps to the streets by herself.
-- A flock taking off plays one flutter. A parcel travels silently and makes a soft thump when it lands on the mat.
+- The bike uses a higher brass bell than the bakery door. A flock taking off plays one flutter. A parcel travels silently and makes a soft thump when it lands on the mat.
+- Birdsong and distant voices fade out when Clove returns indoors. The bicycle follows her speed. The van, pedestrians and ducks get louder as she approaches them.
+- Nearby pedestrians call out when they wave. Ringing the bell can prompt a greeting from the nearest walker. Each recipient speaks when their door opens. The last reply finishes before the cheer.
 - The bar is how warm the rolls still are, and it is the score.
 - After the fourth delivery there is a short cheer in the street, then the shop, with Clove already at the chalkboard.
 - The town is built on the first ride and kept after that. The bakery is hidden while she is out, and Loaf goes back to where he was.

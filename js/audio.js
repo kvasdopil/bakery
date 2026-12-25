@@ -1,11 +1,21 @@
 // The game clock triggers clips. Web Audio handles playback, pitch and fades.
 const clips = {};
+const reactions = {
+  success: ['yes'], complete: ['yay'],
+  greeting: ['greeting'], hum: ['hum'], think: ['hmm', 'mumble'],
+  surprise: ['surprise'], taste: ['yum'], laugh: ['giggle', 'laugh'],
+};
+let nextReaction = 0;
+const takes = {};
 const names = [
+  ...Object.values(reactions).flat(),
   'step', 'heel', 'pop', 'door', 'pick', 'oops', 'meow', 'purr', 'pour', 'morning',
   'tick', 'click', 'knock', 'brush', 'powder', 'splat', 'shake', 'crack', 'match',
-  'motor', 'honk', 'quack', 'ding', 'bell', 'key', 'tada', 'wings', 'parcel',
+  'motor', 'honk', 'quack', 'ding', 'bell', 'key', 'tada', 'wings', 'parcel', 'icing',
+  'square', 'crowd', 'van', 'wheels', 'ducklings',
+  'hello0', 'hello1', 'hello2', 'hello3', 'thanks0', 'thanks1', 'thanks2', 'thanks3',
 ];
-let ctx, master, music, motor, stirring = false, on = true, left = false;
+let ctx, master, music, motor, icing, stirring = false, on = true, left = false;
 const vary = () => .96 + Math.random() * .08;
 
 async function load(name) {
@@ -20,13 +30,18 @@ async function load(name) {
   }
 }
 
-function voice(name, volume, rate) {
+function voice(name, volume, rate, bus = master, pan) {
   const source = ctx.createBufferSource(), gain = ctx.createGain();
   source.buffer = clips[name];
   source.playbackRate.value = rate;
   gain.gain.value = volume;
-  source.connect(gain).connect(master);
-  return { source, gain: gain.gain };
+  source.connect(gain);
+  const panner = pan == null ? null : ctx.createStereoPanner?.();
+  if (panner) {
+    panner.pan.value = pan;
+    gain.connect(panner).connect(bus);
+  } else gain.connect(bus);
+  return { source, gain: gain.gain, pan: panner?.pan };
 }
 
 function loop(name, volume) {
@@ -37,9 +52,9 @@ function loop(name, volume) {
   return v;
 }
 
-function play(name, volume = .7, rate = 1, duration) {
+function play(name, volume = .7, rate = 1, duration, bus = master, pan) {
   if (!on || !clips[name] || ctx.state !== 'running') return;
-  const { source, gain } = voice(name, volume, rate);
+  const { source, gain } = voice(name, volume, rate, bus, pan);
   const t = ctx.currentTime;
   source.start(t);
   if (duration) {
@@ -63,7 +78,70 @@ function startMixer() {
   motor.source.playbackRate.linearRampToValueAtTime(1.16, ctx.currentTime + .19);
 }
 
+// One set of outdoor loops per visit. Smooth changes between game updates.
+let street;
+function bed(name, volume, rate = 1, pan = 0) {
+  if (!clips[name]) return;
+  let v = street.loops[name];
+  if (!v) {
+    v = street.loops[name] = voice(name, 0, rate, street.bus, pan);
+    v.source.loop = true;
+    v.source.start();
+  }
+  const t = ctx.currentTime;
+  v.gain.setTargetAtTime(volume, t, .18);
+  v.source.playbackRate.setTargetAtTime(rate, t, .15);
+  v.pan?.setTargetAtTime(pan, t, .12);
+}
+
+function outside(active) {
+  if (!ctx || active === !!street) return;
+  if (active) {
+    const bus = ctx.createGain();
+    bus.connect(master);
+    street = { bus, loops: {}, greetAt: 0, ducksAt: 0, replyEnd: 0 };
+  } else {
+    const t = ctx.currentTime;
+    street.bus.gain.setTargetAtTime(0, t, .065);
+    for (const v of Object.values(street.loops)) v.source.stop(t + .45);
+    street = null;
+  }
+}
+
+const side = dx => Math.max(-.72, Math.min(.72, dx / 6));
+function streetMix(speed, vanDist, vanX, vanSpeed, peopleDist, peopleX, duckDist, duckX) {
+  if (!street) return;
+  const near = (d, range) => Math.max(0, 1 - d / range);
+  bed('square', .15);
+  bed('wheels', .29 * speed, .62 + speed * .55);
+  bed('van', .29 * near(vanDist, 9), .75 + .23 * vanSpeed, side(vanX));
+  bed('crowd', .19 * near(peopleDist, 6), 1, side(peopleX));
+  if (on && duckDist < 5 && ctx.currentTime > street.ducksAt) {
+    play('ducklings', .44 * near(duckDist, 7), vary(), null, street.bus, side(duckX));
+    street.ducksAt = ctx.currentTime + 7 + Math.random() * 5;
+  }
+}
+
+function greet(i, dx) {
+  if (!street || !on || ctx.currentTime < street.greetAt) return;
+  play('hello' + i, .55, 1, null, street.bus, side(dx));
+  street.greetAt = ctx.currentTime + 4;
+}
+
+function reply(i, dx) {
+  const name = 'thanks' + i;
+  if (!street || !on || !clips[name]) return 0;
+  // Let a previous doorstep line finish if two deliveries land close together.
+  const start = Math.max(ctx.currentTime, street.replyEnd);
+  const v = voice(name, .76, 1, street.bus, side(dx) * .55);
+  v.source.start(start);
+  street.replyEnd = start + clips[name].duration;
+  street.greetAt = street.replyEnd + 1;
+  return street.replyEnd - ctx.currentTime;
+}
+
 export const sfx = {
+  outside, streetMix, greet, reply,
   get audible() { return on && ctx?.state === 'running'; },
   start(onStateChange) {
     if (ctx) { ctx.resume(); return; }
@@ -88,6 +166,16 @@ export const sfx = {
       master.gain.setTargetAtTime(on ? .85 : 0, ctx.currentTime, .012);
     }
     return on;
+  },
+  react(mood) {
+    if (!this.audible || ctx.currentTime < nextReaction) return;
+    const choices = reactions[mood].filter(name => clips[name]);
+    if (!choices.length) return;
+    const index = takes[mood] || 0;
+    const name = choices[index % choices.length];
+    takes[mood] = index + 1;
+    nextReaction = ctx.currentTime + 2.5;
+    play(name, mood === 'hum' ? .45 : .66, mood === 'taste' ? 1.16 : 1);
   },
   step() {
     left = !left;
@@ -128,7 +216,19 @@ export const sfx = {
   parcel() { play('parcel', .63, .93 * vary()); },
   quack() { play('quack', .74, vary()); },
   ding() { play('ding', .69); },
-  bell() { play('bell', .88); },
+  bell() { play('bell', .62, .68); },
+  bikeBell() { play('bell', .67, .86); },
+  icing(active) {
+    if (active && !icing && clips.icing) {
+      icing = loop('icing', .41);
+      icing.source.playbackRate.value = .88 * vary();
+    } else if (!active && icing) {
+      const t = ctx.currentTime;
+      icing.gain.setTargetAtTime(0, t, .018);
+      icing.source.stop(t + .1);
+      icing = null;
+    }
+  },
   // The sampled celesta is C6. Keep the pitches supplied by the mini-games.
   note(n, d = .5) { hush(d); play('key', .77, 2 ** ((n - 84) / 12), d * 1.18); },
   star(i) { play('key', .62, 2 ** (([76, 79, 84][i] - 84) / 12), .69); },

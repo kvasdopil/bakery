@@ -53,3 +53,12 @@ in volume for timing ticks and individual sung or collected notes.
 
 Use `sfx.powder(duration)` for dry ingredients and `sfx.pour()` for liquid.
 The mixer runs until `sfx.mixer(0)`, including when the player mutes mid-stir.
+
+Clove uses short vocal reactions. She says “Yes!” at decorating milestones and “Yay!” at the end of an order. Other reactions are wordless. Her wave, puzzled and surprised expressions,
+batter tasting, idle musical notes and celebrations can trigger a short vocal clip.
+The title screen stays voice-free. Reactions are at least 2.5 seconds apart,
+alternate takes when available and follow the speaker button.
+
+The [delivery ride](../domain/delivery-ride.md) opens a separate outdoor mix
+on entry and fades it out on exit. The town supplies distances and speed ten
+times per second. Web Audio smooths gain, stereo position and playback rate.

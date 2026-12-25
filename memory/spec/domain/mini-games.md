@@ -20,7 +20,7 @@ Related documents:
 
 ## The games
 
-Piping icing on the rolls is quiet. Each roll pops once when fully iced.
+A soft squeeze plays while icing flows onto an unfinished roll. It fades when the player releases the bag or moves off the roll. Each roll pops once when fully iced.
 
 | Order | Games, by id | Choices |
 | --- | --- | --- |
