@@ -54,7 +54,7 @@ export function games(k) {
     P.dx = P.x - lx; P.dy = P.y - ly; lx = P.x; ly = P.y; P.v = lerp(P.v, hypot(P.dx, P.dy) / dt, min(1, dt * 10)); P.rest = P.v > 25 || P.down || P.hit ? 0 : P.rest + dt;
     const end = g.lock ? 0 : o.step(P, dt, g.t); P.hit = P.up = 0; if (end || g.over) return over(); if (G !== g) return;
     if (o.hud) { const h = o.hud(); bar.style.setProperty('--v', clamp(h.v)); bar.classList.toggle('zone', !!h.zone); bar.dataset.l = h.label || ''; if (h.zone) { bar.style.setProperty('--a', h.zone[0]); bar.style.setProperty('--b', h.zone[1]); } } if (o.finish) { const w = o.ready() ? o.finish : HELP; if ($('#skip').textContent !== w) { $('#skip').textContent = w; $('#skip').classList.toggle('go', w !== HELP); } }
-    const show = !auto && !g.lock && g.t > .35 && (!P.used || P.rest > 3.5); if (show !== !ghost.hidden) { ghost.hidden = !show; g.gt = 0; } if (show) { const b = (o.demo || o.bot)(g.gt += dt); if (b) { ghost.style.transform = `translate(${b[0].toFixed(1)}px,${b[1].toFixed(1)}px)`; ghost.classList.toggle('dn', !!b[2]); } }
+    const show = o.id !== 'explore' && !auto && !g.lock && g.t > .35 && (!P.used || P.rest > 3.5); if (show !== !ghost.hidden) { ghost.hidden = !show; g.gt = 0; } if (show) { const b = (o.demo || o.bot)(g.gt += dt); if (b) { ghost.style.transform = `translate(${b[0].toFixed(1)}px,${b[1].toFixed(1)}px)`; ghost.classList.toggle('dn', !!b[2]); } }
   };
   const lock = p => { const g = G; g.lock = 1; return p.then(() => { g.lock = 0; }); };
 

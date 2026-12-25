@@ -11,8 +11,10 @@ Related documents:
 
 ## Rules
 
-- It starts at the shop door once the rolls are boxed. The map on the wall starts the same ride for fun, off the record.
-- The player picks a bike colour, points where to go, and clicks by a door to toss a parcel. Clove keeps to the streets by herself.
+- The door and wall map start a delivery only when Clove carries the boxed rolls.
+- With empty hands either offers a free ride. The gingerbread order keeps its doorbell option. Baking pauses outside. Free rides have no parcels, delivery markers, warmth bar or score. Back inside or Escape resumes the order.
+- Ducks cross between the market and the river. Puddles slow the bike along their irregular outlines.
+- The player picks a bike colour, points where to go, and clicks a delivery ring or clicks near a door to toss a parcel. A clicked ring takes priority over the nearest stop. Stopping inside a ring also delivers. Clove keeps to the streets by herself.
 - The bike uses a higher brass bell than the bakery door. A flock taking off plays one flutter. A parcel travels silently and makes a soft thump when it lands on the mat.
 - Birdsong and distant voices fade out when Clove returns indoors. The bicycle follows her speed. The van, pedestrians and ducks get louder as she approaches them.
 - Nearby pedestrians call out when they wave. Ringing the bell can prompt a greeting from the nearest walker. Each recipient speaks when their door opens. The last reply finishes before the cheer.

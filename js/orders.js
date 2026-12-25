@@ -120,8 +120,8 @@ export function orders(k) {
     table: { name: () => 'Worktable', at: () => tableAt, look: () => t, box: () => [t.x, .93, t.z, .74, .26, .56], on: async () => { await turn(0); return say('This is where the magic goes.', { mood: 'soft' }); } },
     oven: { name: () => 'Oven', at: () => [2.06, -1.02], look: () => V(1.40, .6, -1.86), box: () => [1.34, .55, -1.86, 1.08, 1.02, .8], obj: W.oven, on: () => say('Preheated since five. So was I.', { mood: 'soft' }) },
     boxes: { name: () => 'Delivery boxes', at: () => [3.28, -1.0], look: () => V(3.7, .6, -1.7), box: () => [3.70, .44, -1.68, 1.05, .92, .6], obj: W.boxes, on: () => say('No deliveries on this one. It stays right here.', { mood: 'soft' }) },
-    door: { name: () => 'Shop door', at: () => [-3.62, -1.22], look: () => V(-3.65, 1.3, -2.3), box: () => [-3.65, 1.05, -2.26, .98, 2.1, .2], obj: W.door, on: () => say('Not open yet. Give me an hour and an oven.', { mood: 'soft' }) },
-    map: { name: () => 'Delivery map', at: () => [2.95, -1.05], look: () => V(3.7, 1.8, -2.3), box: () => [3.70, 1.86, -2.24, 1.24, .94, .12], hands: () => 1, on: async () => { await say('Every pin is somebody who likes breakfast.', { mood: 'joy' }); const a = await G.choose({ ask: 'Ride the round now?', list: RIDE }); if (a !== 'ride') return smile(); let n; do { n = await round(1); await say('And back before the kettle boils.', { mood: 'joy' }); } while (await k.board({ h: 'Round done', p: ['Four doorsteps. The buns went cold, the smiles did not.', 'Four doorsteps, and the buns nearly warm.', 'Four doorsteps, and the buns still warm.'][n - 1], s: `★ ${n} of 3 stars`, again: ['Ride again', 'ride'] }) === 'ride'); } },
+    door: { name: () => 'Go outside', at: () => [-3.62, -1.22], look: () => V(-3.65, 1.3, -2.3), box: () => [-3.65, 1.05, -2.26, .98, 2.1, .2], obj: W.door, hands: () => F.tray !== 'box', on: () => rideOffer(true) },
+    map: { name: () => F.tray === 'box' ? 'Deliver the rolls' : 'Town map', at: () => F.tray === 'box' ? base.door.at() : [2.95, -1.05], look: () => F.tray === 'box' ? base.door.look() : V(3.7, 1.8, -2.3), box: () => [3.70, 1.86, -2.24, 1.24, .94, .12], hands: () => F.tray !== 'box', on: () => F.tray === 'box' ? rolls.H.door.on() : rideOffer(false) },
     board: { name: () => 'Chalkboard: change the order', at: () => [-.9, -1.3], look: () => V(-.32, 2.5, -2.3), box: () => [-.32, 2.54, -2.26, 1.62, .74, .1], obj: W.boardG, async on() { await k.board(); } },
     window: { name: () => 'Morning', at: () => [-1.55, -1.1], look: () => V(-2.3, 1.9, -2.6), box: () => [-2.3, 1.86, -2.28, 1.5, 1.3, .08], async on() { C.mood = 'soft'; await say('The street is still asleep. I like it best like this.', { mood: 'soft' }); } },
     lampA: lamp(0), lampB: lamp(1),
@@ -164,8 +164,9 @@ export function orders(k) {
         const k2 = W.crate; await reach('R', V(3.45, .72, -1.52), { stay: 1 }); k2.visible = true; k2.position.set(3.45, .72, -1.5); k2.scale.setScalar(.3); sfx.pop(3); await tween(.3, x => k2.scale.setScalar(lerp(.3, 1, x)), back); calmDown(); C.carry = { o: k2, y: .95, z: .38, hw: .30, from: k2.position.clone() }; C.mood = 'joy'; await wait(.3); await C.go(route(...tableAt)); await turn(0); shot('table'); const tr = W.tray; sfx.whoosh(); await slide(tr, .36, -.09); C.carry = null; const b = k2.position.clone(); await tween(.35, x => { k2.position.lerpVectors(b, V(.95, .826, -.12), x); k2.rotation.set(0, 0, 0); }); C.mood = 'focus'; C.tg.lean = .25;
         for (const [i, r] of tr.rolls.entries()) { const p = r.getWorldPosition(V()), q = V(.95 + (i % 3 - 1) * .170, .842, -.12 + ((i / 3 | 0) - .5) * .172), l0 = r.position.clone(), f = bez(p, q, .26); C.look = p; C.aim(i % 3 === 2 ? 'L' : 'R', () => r.getWorldPosition(V()).add(V(0, .11, -.03)), 'down', .3); await wait(.10); await tween(.34, x => { const w = f(x); r.position.set(w.x - tr.position.x, w.y - tr.position.y, w.z - tr.position.z); }); sfx.pop(i); r.userData.l0 = l0; } C.free(); C.look = null; await wait(.15); const pk = W.pack; tr.rolls.forEach(r => { r.visible = false; r.position.copy(r.userData.l0); }); k2.visible = false; tr.visible = false; pk.visible = true; pk.position.set(.95, .826, -.12); pk.rotation.set(0, 0, 0); sfx.puff(); puff(V(.95, .95, -.1), 12, { r: .05, v: .6 }); puff(V(.36, .9, -.1), 6, { r: .04, v: .4 }); await tween(.35, x => pk.scale.set(1 + .12 * sin(x * PI), 1 - .22 * sin(x * PI), 1 + .12 * sin(x * PI))); C.rest(); F.tray = 'box'; C.carry = { o: pk, y: .93, z: .37, hw: .292, from: pk.position.clone() }; sfx.pick(); ui(); shot(); await say('Boxed, taped, and only slightly sniffed. To the door!', { mood: 'joy' }); smile();
       } },
-      door: { name: () => F.tray === 'box' ? 'Deliver the rolls' : 'Shop door', async on() {
-        if (F.tray !== 'box') return say(F.done ? 'Come back tomorrow. More rolls.' : 'Not open yet. The rolls are not even rolls yet.', { mood: 'soft' }); C.mood = 'joy'; sfx.bell(); W.bellV = 6; await shopDoor(1); await C.go([[-3.63, -2.05], [-3.63, -2.75]]); C.root.visible = false; setVis(false); W.pack.visible = false; C.carry = null; C.cw = 0; await shopDoor(0); sfx.bell(); W.bellV = 4; await round(0, () => { F.done = 1; F.tray = 'gone'; ui(); k.pins(1); }); await finish('Six rolls, four doorsteps, no crumbs left behind.', { still: 1 });
+      door: { name: () => F.tray === 'box' ? 'Deliver the rolls' : 'Go outside', async on() {
+        if (F.tray !== 'box') return rideOffer(true);
+        C.mood = 'joy'; sfx.bell(); W.bellV = 6; await shopDoor(1); await C.go([[-3.63, -2.05], [-3.63, -2.75]]); C.root.visible = false; setVis(false); W.pack.visible = false; C.carry = null; C.cw = 0; await shopDoor(0); sfx.bell(); W.bellV = 4; await round(0, () => { F.done = 1; F.tray = 'gone'; ui(); k.pins(1); }); await finish('Six rolls, four doorsteps, no crumbs left behind.', { still: 1 });
       } },
     },
   };
@@ -191,11 +192,32 @@ export function orders(k) {
     calmDown(); F.tray = 'iced'; ui(); shot(); await wait(.2);
   }
   const RIDE = [['ride', 'Let\'s ride', '<svg viewBox="0 0 60 60" fill="none" stroke="#4a2212" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="39" r="10" fill="#fff8ea"/><circle cx="45" cy="39" r="10" fill="#fff8ea"/><path d="M15 39l9-17h15l6 17M24 22l7 17h-16M31 39l8-17M37 15h6M21 18h8" stroke="#e8452c" stroke-width="4"/><path d="M42 21h11v-9H42z" fill="#dba05c"/></svg>'], ['stay', 'Not now', '<svg viewBox="0 0 60 60" fill="none" stroke="#4a2212" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"><path d="M12 24h28v14a10 10 0 0 1-10 10h-8a10 10 0 0 1-10-10z" fill="#7fcdb4"/><path d="M40 28h5a6 6 0 0 1 0 12h-5M20 17c-3-3 2-4 0-8M31 17c-3-3 2-4 0-8"/></svg>']];
-  // the delivery round: pick a bike, ride to four doorsteps, come home. `loose` is a ride for fun, off the record.
-  // home again means in front of the chalkboard; `home` sets the room before anyone sees it. Returns the stars
-  async function round(loose, home) {
-    await k.fade(1, .35); const t = W.town ||= town(k), was = C.root.visible; setVis(true); t.enter(); shot(t.cam); k.cut(); await wait(.05); await k.fade(0, .45); await say('Loaf, you navigate. I will pedal.', { mood: 'joy' });
-    F.bike = await G.choose({ ask: 'Which bike today?', list: colours(BIKES), on: id => t.paint(id) }); const v = await G.play(t.game(loose)); await t.finale(); await k.fade(1, .4); if (!was) C.root.visible = true; t.leave(); C.place(...base.board.at(), .35); C.mood = 'joy'; home?.(); shot('home'); k.cut(); sfx.bell(); W.bellV = 5; await wait(.05); await k.fade(0, .45); return G.stars(v);
+  const bellChoice = ['bell', 'Ring bell', '<svg viewBox="0 0 60 60" fill="#ffc94d" stroke="#4a2212" stroke-width="3"><circle cx="30" cy="45" r="6"/><path d="M12 43 Q18 36 18 23 A12 12 0 0 1 42 23 Q42 36 48 43Z"/><circle cx="30" cy="9" r="3"/></svg>'];
+  async function rideOffer(door, bell = false) {
+    if (bell && G.all) return 'bell';
+    const choice = await G.choose({ ask: bell ? 'At the shop door' : 'Go for a bike ride?', list: bell ? [bellChoice, ...RIDE] : RIDE });
+    if (choice !== 'ride') { smile(); return choice; }
+    if (door) { sfx.bell(); W.bellV = 6; await shopDoor(1); }
+    await round(true, () => { if (door) W.door.rotation.y = 0; });
+    await say('Back to the bakery!', { mood: 'joy' });
+    smile();
+  }
+
+  async function round(free, home) {
+    await k.fade(1, .35);
+    const t = W.town ||= town(k);
+    setVis(true); t.enter(free); shot(t.cam); k.cut();
+    await wait(.05); await k.fade(0, .45);
+    await say('Loaf, you navigate. I will pedal.', { mood: 'joy' });
+    const bike = await G.choose({ ask: 'Which bike today?', list: colours(BIKES), on: id => t.paint(id) });
+    if (!free) F.bike = bike;
+    await G.play(t.game());
+    if (!free) await t.finale();
+    await k.fade(1, .4);
+    C.root.visible = true; t.leave();
+    if (!free) C.place(...base.board.at(), .35);
+    C.mood = 'joy'; home(); shot(free ? null : 'home'); k.cut();
+    sfx.bell(); W.bellV = 5; await wait(.05); await k.fade(0, .45);
   }
   const shopDoor = v => tween(.55, x => { W.door.rotation.y = -1.7 * (v ? x : 1 - x); }, v ? back : io);
   async function finish(line, o = {}) { sfx.tada(); for (let i = 0; i < 8; i++) emote('star', headP().add(V((Math.random() - .5) * 1.2, Math.random() * .5, .2)), { s: .10 + Math.random() * .1, d: 1.2 + Math.random() }); await cheer('complete'); if (!o.still) await twirl(); await say(line, { mood: 'joy' }); smile(); await k.finish(); }
@@ -236,7 +258,7 @@ export function orders(k) {
         if (!F.berry) { C.mood = 'joy'; const fr = W.pot.fruit; for (const [i, b] of [...fr.entries()].slice(0, 5)) { const p = b.getWorldPosition(V()); await reach(i % 2 ? 'L' : 'R', p.add(V(0, .03, .03)), { stay: 1, t: i ? .2 : .5, hold: .02, grip: .7 }); b.visible = false; sfx.pop(i); puff(p, 2, { r: .014, c: '#6ba657', t: .4 }); C.free(i % 2 ? 'L' : 'R'); } F.berry = 1; C.rest(); await pocket(item('berry')); calmDown(); ui(); say('One for the cake, one for— no. All for the cake.', { mood: 'joy' }).then(smile); return; }
         if (F.tray !== 'dressed') return base.window.on(); const to = F.cur ? 0 : 1; C.mood = 'focus'; C.tg.lean = .42; for (const [n, s] of [['L', -1], ['R', 1]]) C.aim(n, () => V(WIN.x + s * clamp(W.edge() - .02, .05, .52), 1.62, -2.0), 'in', .75); await wait(.4); sfx.whoosh(); F.cur = to; lights(); await wait(.8); calmDown(); ui(); await turn(.6); if (dark()) await say('Dark enough. Now, a match.', { mood: 'joy' }); else await say(to ? 'Cosy. Now the lamps.' : 'And morning again.', { mood: 'soft' }); smile();
       } },
-      boxes: {}, door: { on: () => say('If he goes out he will miss his own party.', { mood: 'think' }) },
+      boxes: {},
     },
   };
   async function frost() {
@@ -324,8 +346,8 @@ export function orders(k) {
         if (F.sweets) return base.boxes.on(); if (!F.cat) return say('The sweets came this morning. So did Loaf. He never misses the doorbell, though.', { mood: 'think' });
         const p = V(3.62, .90, -1.62), b = W.boxes.children[1]; await reach('R', p, { stay: 1 }); sfx.crack(); tween(.35, x => { b.scale.set(1 + .08 * sin(x * PI), 1 - .14 * sin(x * PI), 1 + .08 * sin(x * PI)); }); puff(p, 12, { r: .04, v: .5 }); for (let i = 0; i < 3; i++) emote('star', p.clone().add(V((i - 1) * .16, .12 + (i % 2) * .08, .1)), { s: .1 }); F.sweets = 1; await pocket(item('sweets')); calmDown(); ui(); say('Sweets! For the house. Mostly for the house.', { mood: 'joy' }).then(smile);
       } },
-      door: { hands: () => !F.cat, name: () => F.cat ? 'Shop door' : 'Ring the shop bell', async on() {
-        if (F.cat) return say('Still nobody. Still hopeful, that cat.', { mood: 'soft' }); C.mood = 'focus'; await reach('L', V(-3.36, 1.0, -2.12), { grip: .7, t: .4, stay: 1 }); sfx.bell(); W.bellV = 7; C.free(); C.rest(); C.look = null; await shopDoor(1); shot('far'); await wait(.55); W.catState = 'awake'; sfx.meow(); await wait(.45); C.go([[-2.75, -.75]]).then(() => turn(PI * .5, .3)); await catTrot([[3.15, -.62]], 1.9); shot(); await catTrot([[2.2, .72], [-2.6, .72], [-3.35, -1.05]], 2.7); await catHop('mat', 'awake', .12); F.cat = 1; ui(); await turn(Math.atan2(cat.position.x - C.pos.x, cat.position.z - C.pos.z), .3); await wait(.3); shopDoor(0); await say('Oh. Nobody there. How strange.', { mood: 'soft' }); smile();
+      door: { hands: () => true, name: () => F.cat ? 'Go outside' : 'Ring the shop bell', async on() {
+        if (await rideOffer(true, !F.cat) !== 'bell') return; C.mood = 'focus'; await reach('L', V(-3.36, 1.0, -2.12), { grip: .7, t: .4, stay: 1 }); sfx.bell(); W.bellV = 7; C.free(); C.rest(); C.look = null; await shopDoor(1); shot('far'); await wait(.55); W.catState = 'awake'; sfx.meow(); await wait(.45); C.go([[-2.75, -.75]]).then(() => turn(PI * .5, .3)); await catTrot([[3.15, -.62]], 1.9); shot(); await catTrot([[2.2, .72], [-2.6, .72], [-3.35, -1.05]], 2.7); await catHop('mat', 'awake', .12); F.cat = 1; ui(); await turn(Math.atan2(cat.position.x - C.pos.x, cat.position.z - C.pos.z), .3); await wait(.3); shopDoor(0); await say('Oh. Nobody there. How strange.', { mood: 'soft' }); smile();
       } },
       window: { name: () => F.tray === 'hold' ? 'Put the house in the window' : F.done ? 'The branch office' : 'Bare windowsill', at: () => F.tray === 'hold' ? [-2.28, -1.355] : base.window.at(), look: () => V(-2.3, 1.6, -2.6), obj: () => F.done ? W.house : null, async on() {
         if (F.tray !== 'hold') return F.done ? say('Look at that. I would buy bread there.', { mood: 'joy' }) : say('Nothing here yet but daylight. It could use a very small bakery.', { mood: 'think' });
@@ -402,7 +424,7 @@ export function orders(k) {
       } },
       oven: { ...ovenLines({ put: 'Bake the bread', take: 'Take the bread out', in: 'Seven seconds. Ears are the tricky part.', out: 'Look at his little face.', idle: () => 'Hot, hot, hot. Later.' }), },
       window: { name: () => F.bowl === 'carry' ? 'Windowsill: warm enough?' : 'Morning', async on() { if (F.bowl === 'carry') return say('Draughty. It would sulk and stay flat.', { mood: 'think' }); await base.window.on(); } },
-      door: { on: () => say(F.bowl === 'carry' ? 'Outside? It would freeze. So would I.' : 'Not open yet. The bread is still an idea.', { mood: 'soft' }) }, fridge: { hands: () => F.bowl !== 'carry', on: () => F.bowl === 'carry' ? say('That is the opposite of warm.', { mood: 'think' }) : base.fridge.on() },
+      fridge: { hands: () => F.bowl !== 'carry', on: () => F.bowl === 'carry' ? say('That is the opposite of warm.', { mood: 'think' }) : base.fridge.on() },
     },
   };
   { const o = bread.H.oven, on = o.on, nm = o.name; o.name = () => F.bowl === 'carry' ? 'Oven: warm enough?' : nm(); o.on = async () => { if (F.bowl === 'carry') { C.mood = 'oh'; puff(V(1.34, 1.05, -1.4), 6, { r: .05, up: .8, v: .2 }); return say('Too hot. That is not proving, that is baking.', { mood: 'think' }); } if (F.tray === 'oven') return say('No peeking. He is getting his colour.', { mood: 'soft' }); return on(); }; }
