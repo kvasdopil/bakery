@@ -63,7 +63,7 @@ export function orders(k) {
   // tip something from the pocket out over a spot: a little wind-up, over it goes, a couple of taps to get the last out
   async function pourIn(n, to, o) {
     const b = item(n), h = tipper(b, to, { up: .085 + (o.lift || 0) }); b.scale.setScalar(.01); tween(.2, x => b.scale.setScalar(max(.01, (ITEMS[n].s || 1) * x)), back); await wait(.44); await tween(.16, x => h.tip(-.09 * x)); tween(.36, x => h.tip(lerp(-.09, 1, x)), back); await wait(.2);
-    const s = stream(h.mouth, to, o.c, { powder: 1, w: o.w }); s.on = 1; sfx.pour(); o.on?.(); await tween(o.d || .75, x => { const k = sin(x * PI * 6); h.tip(1 + .06 * k, 0, .016 * abs(k)); if (Math.random() < .30) puff(to, 1, { c: o.c, r: o.r * .45, up: .35, v: .30, t: .55 }); }, lin); s.on = 0; puff(to, o.n, { c: o.c, r: o.r * .62, up: .5, v: .42, t: .7 }); F[n] = 2; await tween(.30, x => h.tip(1 - x)); await putAway(h); ui();
+    const s = stream(h.mouth, to, o.c, { powder: 1, w: o.w }); s.on = 1; sfx.powder(o.d); o.on?.(); await tween(o.d || .75, x => { const k = sin(x * PI * 6); h.tip(1 + .06 * k, 0, .016 * abs(k)); if (Math.random() < .30) puff(to, 1, { c: o.c, r: o.r * .45, up: .35, v: .30, t: .55 }); }, lin); s.on = 0; puff(to, o.n, { c: o.c, r: o.r * .62, up: .5, v: .42, t: .7 }); F[n] = 2; await tween(.30, x => h.tip(1 - x)); await putAway(h); ui();
   }
   async function mix(add, c) { // head up, ingredients in, head down; then the player stirs
     await turn(0); C.mood = 'focus'; shot('mix'); const bowl = bowlAt(); await tween(.4, x => { W.mixHead.rotation.z = .62 * x; }, back); sfx.pop(); await add(bowl); W.batter.visible = true; tint(W.batter, blend('#fff6e6', DC[0], .25), blend('#e8d6b8', DC[1], .25));

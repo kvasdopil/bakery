@@ -24,7 +24,6 @@ button:focus-visible{outline:3px solid var(--cr);outline-offset:3px}
 #start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:20px;padding:5vh clamp(22px,6vw,110px);pointer-events:none;transition:opacity .4s,visibility .4s}
 #start>*{pointer-events:auto}
 h1{margin:0;font-weight:800;font-size:clamp(46px,7.4vw,104px);line-height:.92;color:var(--cr);-webkit-text-stroke:12px var(--br);paint-order:stroke fill;max-width:6.4em;letter-spacing:-.01em}
-#start p{margin:0;max-width:23em;background:var(--cr);padding:12px 18px 9px;border-radius:14px;box-shadow:0 0 0 3px var(--br);font-size:18px}
 .play #start{opacity:0;visibility:hidden}
 /* order ticket */
 #ticket{position:fixed;left:18px;top:0;width:212px;background:var(--cr);padding:16px 18px 20px;transform:rotate(-1.2deg);transform-origin:50% 0;filter:drop-shadow(0 4px 0 rgba(60,24,10,.35));clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),95% 100%,90% calc(100% - 9px),85% 100%,80% calc(100% - 9px),75% 100%,70% calc(100% - 9px),65% 100%,60% calc(100% - 9px),55% 100%,50% calc(100% - 9px),45% 100%,40% calc(100% - 9px),35% 100%,30% calc(100% - 9px),25% 100%,20% calc(100% - 9px),15% 100%,10% calc(100% - 9px),5% 100%,0 calc(100% - 9px));transition:translate .5s cubic-bezier(.3,1.4,.5,1)}
@@ -110,11 +109,12 @@ h1{margin:0;font-weight:800;font-size:clamp(46px,7.4vw,104px);line-height:.92;co
 .res .slate h2{margin-bottom:4px;font-size:clamp(30px,5vw,48px);color:#b5e39a}#won{margin:0 0 16px;font-size:19px;line-height:1.3;text-wrap:balance}#tot{display:block;margin-top:4px;font-size:26px;font-weight:700;color:#ffd76a;animation:tot .5s .25s cubic-bezier(.3,1.8,.5,1) backwards}@keyframes tot{from{transform:scale(0) rotate(-8deg)}}
 @keyframes in{from{opacity:0}}@keyframes drop{from{transform:translateY(-36px) rotate(-1.5deg)}}
 #ticket.new{animation:slip .6s cubic-bezier(.3,1.4,.5,1)}@keyframes slip{from{translate:0 -110%}}
-body:not(.play) :is(#ticket,#tools,#bag){visibility:hidden}body:not(.play) #ticket{translate:0 -110%}
+body:not(.play) #tools button:not(#snd){display:none}
+body:not(.play) :is(#ticket,#bag){visibility:hidden}body:not(.play) #ticket{translate:0 -110%}
 #load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:var(--or);color:var(--cr);font-size:22px;font-weight:700;z-index:9}
 #load svg{width:92px;animation:s 1.6s linear infinite}@keyframes s{to{transform:rotate(-360deg)}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media(max-width:700px){#start{justify-content:flex-end;gap:14px;padding-bottom:34px}h1{font-size:50px;-webkit-text-stroke-width:9px}#start p{font-size:16px}#ticket{width:182px;left:10px;padding:12px 14px 19px}#ticket h2{font-size:16px;margin-bottom:3px}#list{font-size:15px}#list li:not(.now){display:none}#tools{right:12px;top:12px;gap:9px}#tools button{width:44px;height:44px}.slate{padding:14px 12px 16px;border-width:10px}.slate h2{margin-bottom:10px}#dishes{grid-template-columns:1fr;gap:8px}.dish{grid-template-columns:112px 1fr;column-gap:10px;padding:5px 10px 4px 4px}.dish img{width:112px;height:80px}.dish b{margin-top:7px;font-size:19px}.dish span{margin-top:2px;font-size:15px}.dish i{margin-top:3px;font-size:14px}#row{margin-top:12px}#row .big{min-height:46px;font-size:17px;padding:10px 16px 6px}#won{font-size:16px;margin-bottom:10px}#tot{font-size:21px;margin-top:2px}}
+@media(max-width:700px){#start{justify-content:flex-end;gap:14px;padding-bottom:34px}h1{font-size:50px;-webkit-text-stroke-width:9px}#ticket{width:182px;left:10px;padding:12px 14px 19px}#ticket h2{font-size:16px;margin-bottom:3px}#list{font-size:15px}#list li:not(.now){display:none}#tools{right:12px;top:12px;gap:9px}#tools button{width:44px;height:44px}.slate{padding:14px 12px 16px;border-width:10px}.slate h2{margin-bottom:10px}#dishes{grid-template-columns:1fr;gap:8px}.dish{grid-template-columns:112px 1fr;column-gap:10px;padding:5px 10px 4px 4px}.dish img{width:112px;height:80px}.dish b{margin-top:7px;font-size:19px}.dish span{margin-top:2px;font-size:15px}.dish i{margin-top:3px;font-size:14px}#row{margin-top:12px}#row .big{min-height:46px;font-size:17px;padding:10px 16px 6px}#won{font-size:16px;margin-bottom:10px}#tot{font-size:21px;margin-top:2px}}
 @media(max-width:700px){#card{gap:10px;padding:10px;bottom:12px;width:calc(100vw - 20px)}#card>div{flex:1;width:auto}#card b{font-size:18px}#card .ico{width:44px;height:44px;padding:6px}#skip{max-width:78px;font-size:14px;padding:6px 8px 3px}#pick{width:calc(100vw - 16px);padding:12px 6px;bottom:10px}#pick h2{font-size:21px}#pick>div{gap:2px}#pick button{width:auto;flex:1;padding:6px 1px 4px}#pick button b{font-size:13.500px}#pick s,#pick button svg{width:50px;height:50px}#pal{gap:5px}#pal button{width:44px}#grade{top:23%}#grade svg{width:60px;height:60px}#grade b{font-size:38px}}
 @media(max-width:480px){#pick>div:has(:nth-child(5)) button b{font-size:11.500px;letter-spacing:-.02em}}
 @media(max-width:700px){#round{width:158px;left:10px;top:10px;padding:6px 7px 7px}#round h2{display:none}#ways i{width:54px;height:54px;left:-27px;top:-27px}}
@@ -132,7 +132,6 @@ body:not(.play) :is(#ticket,#tools,#bag){visibility:hidden}body:not(.play) #tick
 <div id="pad" hidden tabindex="-1" role="application"></div><div id="aim" hidden></div>
 <section id="start">
   <h1>Clove's morning batch</h1>
-  <p>Four things to bake and one cat in the way. Click to walk, click things to use them. You do the stirring, the icing and the bike round. The chalkboard changes the order.</p>
   <button class="big" id="go" type="button">Start baking</button>
 </section>
 <aside id="ticket" aria-label="Order"><h2>6 cinnamon rolls</h2><ul id="list"></ul></aside>

@@ -1,6 +1,6 @@
 # ADR 0002 - Everything is built from code
 
-Status: Active (2026-12-25)
+Status: Active for visuals (2026-12-25). [ADR 0006](0006-audio-files.md) supersedes the sound restriction.
 
 ## Decision
 

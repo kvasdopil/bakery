@@ -7,7 +7,8 @@ What each module owns and which way they depend on each other.
 Related documents:
 
 - [ADR 0001 No build step](../../adr/0001-no-build-step.md): Why these are plain modules loaded by the browser. Read this before adding a tool or a package.
-- [ADR 0002 Everything is built from code](../../adr/0002-everything-is-built-from-code.md): Why there are no model, picture or sound files. Read this before adding an asset.
+- [ADR 0002 Everything is built from code](../../adr/0002-everything-is-built-from-code.md): How visual assets are built.
+- [ADR 0006 Audio files](../../adr/0006-audio-files.md): How music and effects ship with the game.
 - [Console hooks](../testing/seeds/index.md): The `window.__g` object. Read this to drive the game from the console.
 
 ## Modules
@@ -25,7 +26,7 @@ Related documents:
 | `play.js` | The mini-game engine: pointer, card, choices, stars, the bot |
 | `orders.js` | The four orders: steps, flags, scripts, lines |
 | `town.js` | The town, the bike and the ride |
-| `audio.js` | Music and sound effects, synthesised |
+| `audio.js` | Playback of music and effects from `audio/` |
 | `game.js` | The main loop, camera, picking, speech, particles, the chalkboard menu |
 
 ## Boundaries
@@ -43,3 +44,12 @@ Related documents:
 
 - An order's state is one flat object of flags, `F`. `sync()` sets the room to match it, so a script may only rely on what the flags can rebuild.
 - An error inside a script is caught and logged by `use()`; the game carries on. When checking a change, look at the console.
+
+## Sound
+
+The title screen shows the game title, Start baking and the speaker button. It loads the clips and starts the music as soon as the browser permits playback. If autoplay is blocked, a click or keypress unlocks audio. Start baking keeps the same loop and mute setting. Late effects skip missed cues so they stay in sync with the action. The speaker button fades both music and effects.
+Hiding the tab suspends the audio clock with the game. The backing track drops
+in volume for timing ticks and individual sung or collected notes.
+
+Use `sfx.powder(duration)` for dry ingredients and `sfx.pour()` for liquid.
+The mixer runs until `sfx.mixer(0)`, including when the player mutes mid-stir.

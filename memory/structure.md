@@ -14,6 +14,7 @@ Related documents:
 
 ```text
 index.html                    the page: styles, interface markup, import map
+audio/                        MP3 music and effects
 js/                           the game, plain ES modules
 .github/workflows/pages.yml   checks the scripts parse, then deploys to GitHub Pages
 .claude/launch.json           starts the local server on port 8743
@@ -22,7 +23,7 @@ AGENTS.md, CLAUDE.md          instructions for agents; they point here
 README.md                     for people: what it is, how to run it
 ```
 
-Only `index.html` and `js/` are deployed.
+Only `index.html`, `js/` and `audio/` are deployed.
 
 ## Memory bank boundaries
 

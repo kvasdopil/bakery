@@ -27,7 +27,8 @@ Then go to http://localhost:8743. three.js and the Gluten font load from a CDN, 
 | `js/play.js` | Mini-games |
 | `js/town.js` | The bike ride |
 | `js/toon.js`, `js/geo.js` | Cel shading, outlines and shape building |
-| `js/audio.js` | Sounds |
+| `js/audio.js` | Playback, fades and pitch changes |
+| `audio/` | Original instrumental loop and short MP3 effects |
 
 ## Deploying
 

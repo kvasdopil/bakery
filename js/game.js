@@ -159,9 +159,26 @@ const cv = R.domElement, xy = e => { const r = cv.getBoundingClientRect(); retur
 cv.addEventListener('pointermove', e => { const [x, y] = xy(e); mouse.x = x / vw * 2 - 1; mouse.y = y / vh * 2 - 1; mouse.in = true; mouse.fine = e.pointerType !== 'touch'; mouse.cx = x; mouse.cy = y; $('#cur').style.transform = `translate(${e.clientX + 12}px,${e.clientY + 10}px)`; if (started && e.pointerType !== 'touch') setHov(pick(x, y)); }); cv.addEventListener('pointerleave', () => { mouse.in = false; setHov(null); });
 cv.addEventListener('pointerdown', e => { if (!started) return; const [x, y] = xy(e), id = pick(x, y); idle = 0; if (id) { if (e.pointerType === 'touch') { setHov(id); setTimeout(() => setHov(null), 700); } return use(id, hold); } if (hold) { hold = null; ui(); return; } if (busy) return; unfidget(); const g = ground(); if (!g) return; const x2 = clamp(g[0], BX[0], BX[1]), z2 = clamp(g[1], BZ[0], BZ[1]); runId++; hint(null); const r = route(x2, z2), q = r.at(-1); ring.position.set(q[0], .012, q[1]); tween(.55, t => { ring.scale.setScalar(.5 + t * 1.2); ring.material.opacity = 1 - t; }); C.mood = 'smile'; C.look = null; C.free(); C.go(r); });
 cv.addEventListener('wheel', e => { if (!started) return; e.preventDefault(); zoom = clamp(zoom + e.deltaY * .0007, .52, 1.06); }, { passive: false });
-$('#go').onclick = () => { sfx.start(); started = true; unfidget(); document.body.classList.add('play'); busy = true; (async () => { await wait(.5); C.mood = 'joy'; wave(); await say(O.intro); C.mood = 'smile'; busy = false; ui(); })(); };
+$('#go').onclick = () => {
+  document.removeEventListener('click', unlockMenu);
+  document.removeEventListener('keydown', unlockMenu);
+  sfx.start(); started = true; unfidget(); document.body.classList.add('play'); busy = true; (async () => { await wait(.5); C.mood = 'joy'; wave(); await say(O.intro); C.mood = 'smile'; busy = false; ui(); })(); };
 const again = async () => { if (busy) return; busy = true; await lay(now, 1); busy = false; ui(); C.mood = 'joy'; await say('From the top. I love the top.', { mood: 'joy' }); if (!busy) C.mood = 'smile'; }; $('#reset').onclick = again;
-$('#snd').onclick = e => { const on = sfx.toggle(); e.currentTarget.setAttribute('aria-pressed', on); e.currentTarget.setAttribute('aria-label', on ? 'Sound on' : 'Sound off'); }; const tips = v => document.body.classList.toggle('tips', v); $('#tip').onclick = e => { const v = !document.body.classList.contains('tips'); tips(v); e.currentTarget.setAttribute('aria-pressed', v); hint(v ? goal() : null); }; addEventListener('keydown', e => { if (e.key === 'Escape' && !pg.on) { if (closeMenu) return closeMenu(null); hold = null; ui(); } });
+function showSound() {
+  const button = $('#snd'), enabled = sfx.audible;
+  button.setAttribute('aria-pressed', enabled);
+  button.setAttribute('aria-label', enabled ? 'Sound on' : 'Sound off');
+  button.title = enabled ? 'Mute sound' : 'Turn on sound';
+}
+$('#snd').onclick = () => { sfx.toggle(); showSound(); };
+// A browser can hold the audio clock until the first menu gesture.
+function unlockMenu(e) {
+  if (started || e.target.closest?.('#snd') || sfx.audible) return;
+  sfx.start();
+}
+document.addEventListener('click', unlockMenu);
+document.addEventListener('keydown', unlockMenu);
+const tips = v => document.body.classList.toggle('tips', v); $('#tip').onclick = e => { const v = !document.body.classList.contains('tips'); tips(v); e.currentTarget.setAttribute('aria-pressed', v); hint(v ? goal() : null); }; addEventListener('keydown', e => { if (e.key === 'Escape' && !pg.on) { if (closeMenu) return closeMenu(null); hold = null; ui(); } });
 
 /* ---------- main loop ---------- */
 const place = (el, p, dy = 0) => { pv.copy(p).project(cam); const x = (pv.x + 1) / 2 * vw, y = (1 - pv.y) / 2 * vh + dy; el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; return [x, y, pv.z < 1]; }; let zz = 0, st = 0;
@@ -188,5 +205,5 @@ function tick(dt) {
 const render = () => comp.render(); let slow = 0, fr = 0; const clock = new THREE.Clock(); window.__g = { get now() { return now; }, get O() { return O; }, lay, setOrder, icons, dish, DONE, SAVED, get F() { return F; }, set F(v) { F = { ...NEW(), ...v }; sync(); }, C, W, H, U, use, tick, render, cam, CM, scene, R, shot, get busy() { return busy; }, get started() { return started; }, auto: true, V, twirl, cheer, fidgets, say, pg, photo };
 function loop() { requestAnimationFrame(loop); const d = clock.getDelta(); if (!window.__g.auto) return; if (document.hidden) return; tick(clamp(d, .001, .05)); render(); if (++fr > 60 && d < .12) { slow = d > .024 ? slow + 1 : max(0, slow - 1); // longer gaps are a throttled tab, not a slow GPU
     if (slow > 50 && dpr > 1) { dpr = max(1, dpr - .35); slow = 0; size(); if (dpr <= 1.3) bloom.enabled = false; } } }
-if (touch) { tips(true); $('#tip').setAttribute('aria-pressed', true); $('#start p').textContent = $('#start p').textContent.replace(/Click/g, 'Tap').replace(', click', ', tap'); } sync(); tick(.016); render(); $('#load').remove(); document.body.classList.add('ready'); loop();
+if (touch) { tips(true); $('#tip').setAttribute('aria-pressed', true); } sync(); tick(.016); render(); $('#load').remove(); document.body.classList.add('ready'); sfx.start(showSound); showSound(); loop();
 window.claude?.hot?.snapshot?.(() => ({ F, now, done: [...DONE], started })); window.claude?.hot?.ready?.(d => { if (d?.F && d.started) { setOrder(Q.list[d.now] ? d.now : 'rolls'); for (const i of d.done || []) DONE.add(i); F = { ...NEW(), ...d.F }; started = true; document.body.classList.add('play'); sync(); } });

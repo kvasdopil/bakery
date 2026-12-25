@@ -4,7 +4,7 @@ Status: Active (2026-12-25)
 
 ## Decision
 
-GitHub Pages is deployed by `.github/workflows/pages.yml` on every push to `main`. One job checks and uploads the site, a second one deploys it. Only `index.html` and `js/` are uploaded.
+GitHub Pages is deployed by `.github/workflows/pages.yml` on every push to `main`. One job checks and uploads the site, a second one deploys it. Only `index.html`, `js/` and `audio/` are uploaded.
 
 ## Why
 
