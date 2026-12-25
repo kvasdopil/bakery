@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { toon, ink } from './toon.js';
+import { LITE, few } from './quality.js';
 
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -35,6 +36,7 @@ export const rbox = (x, y, z, cx, cy, cz, hx, hy, hz, r) => {
 /* ---------- surface nets: turn a distance function into a smooth mesh ---------- */
 const EDGES = []; for (let a = 0; a < 8; a++) for (const bit of [1, 2, 4]) if (!(a & bit)) EDGES.push([a, a | bit]);
 export function sdfGeo(f, mn, mx, h, o = {}) {
+  if (LITE) h *= 1.42;   // about half the triangles
   const nx = Math.ceil((mx[0] - mn[0]) / h) + 1, ny = Math.ceil((mx[1] - mn[1]) / h) + 1, nz = Math.ceil((mx[2] - mn[2]) / h) + 1;
   const F = new Float32Array(nx * ny * nz); let p = 0;
   for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) F[p++] = f(mn[0] + i * h, mn[1] + j * h, mn[2] + k * h);
@@ -93,6 +95,7 @@ export function skinBy(g, fn) {
 /* ---------- sweep an elliptical section along a path ---------- */
 // path(t)->Vector3, rad(t)->[a,b], o.up(t)-> direction of the b axis, o.w(t)-> skin weights, o.loop closes it
 export function sweep(N, M, path, rad, o = {}) {
+  if (!o.exact) { N = few(N, .7, 8); M = few(M, .7, 8); }
   const c = [], pos = [], I = [], W = [], n = o.loop ? N : N + 1; let u = V(), v = V(), pt = null;
   for (let i = 0; i < n; i++) c.push(path(i / N));
   for (let i = 0; i < n; i++) {
@@ -140,12 +143,12 @@ export class Shell {
 }
 
 /* ---------- shortcuts ---------- */
-export const box = (w, h, d, r = .02, s = 3) => new RoundedBoxGeometry(w, h, d, s, Math.min(r, w / 2 - .001, h / 2 - .001, d / 2 - .001));
+export const box = (w, h, d, r = .02, s = 3) => new RoundedBoxGeometry(w, h, d, LITE ? Math.min(s, r > .03 ? 2 : 1) : s, Math.min(r, w / 2 - .001, h / 2 - .001, d / 2 - .001));
 export const lathe = (pts, n = 32) => { // profiles may be listed in either direction; orient them so faces point outward
   let a = 0; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; a += p[0] * q[1] - q[0] * p[1]; }
-  return new THREE.LatheGeometry((a < 0 ? [...pts].reverse() : pts).map(p => new THREE.Vector2(p[0], p[1])), n);
+  return new THREE.LatheGeometry((a < 0 ? [...pts].reverse() : pts).map(p => new THREE.Vector2(p[0], p[1])), few(n, .72, 16));
 };
-export const ball = (r, s = 24) => new THREE.SphereGeometry(r, s, Math.max(10, s * .7 | 0));
+export const ball = (r, s = 24) => { s = few(s, .7, 14); return new THREE.SphereGeometry(r, s, Math.max(LITE ? 8 : 10, s * .7 | 0)); };
 export const cyl = (r1, r2, h, n = 24, b = .008) => lathe([[0, 0], [r2 - b, 0], [r2, b], [r1, h - b], [r1 - b, h], [0, h]], n);
 
 /* ---------- Batch: merge many coloured parts into one mesh plus its ink outline ---------- */
@@ -161,10 +164,15 @@ export class Batch {
     const S = Array.isArray(s) ? V(...s) : V(s, s, s);
     g.applyMatrix4(new THREE.Matrix4().compose(V(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), S)); this.l.push(g); return this;
   }
+  // a big static thing in pieces of about `cell`, so that what is off screen is not drawn; wide parts such as roads stay together
+  split(cell) {
+    const by = new Map(); for (const g of this.l) { g.computeBoundingSphere(); const { center: c, radius: r } = g.boundingSphere, k = r > cell * .6 ? 'wide' : Math.floor(c.x / cell) + ',' + Math.floor(c.z / cell); by.has(k) ? by.get(k).push(g) : by.set(k, [g]); }
+    return [...by.values()].map(l => { const b = new Batch(); b.l = l; return b; });
+  }
   build(o = {}) {
-    const G = new THREE.Group(), g = mergeGeometries(this.l), m = new THREE.Mesh(g, toon({ vc: 1, ...o }));
+    const G = new THREE.Group(), g = mergeGeometries(this.l), m = new THREE.Mesh(g, o.mat || toon({ vc: 1, ...o }));
     m.castShadow = o.cast ?? true; m.receiveShadow = true; G.add(m); G.mesh = m;
-    if (o.outline !== false) { const l = new THREE.Mesh(g, ink({ vc: 1, aol: 1, w: o.ow })); G.add(l); G.ink = l; }
+    if (o.outline !== false) { const l = new THREE.Mesh(g, o.line || ink({ vc: 1, aol: 1, w: o.ow })); G.add(l); G.ink = l; }
     return G;
   }
 }

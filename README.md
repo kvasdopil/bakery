@@ -28,6 +28,7 @@ Then go to http://localhost:8743. three.js and the Gluten font load from a CDN, 
 | `js/town.js`, `js/stroll.js`, `js/market.js` | The bike ride, the street outside the bakery, and the grocery trip on foot |
 | `js/secrets.js`, `js/pictures.js` | Easter eggs, and the pictures on the walls |
 | `js/toon.js`, `js/geo.js` | Cel shading, outlines and shape building |
+| `js/quality.js` | Picks the full or the light picture for the device |
 | `js/audio.js` | Playback, fades and pitch changes |
 | `audio/` | Original instrumental loop and short MP3 effects |
 | `art/`, `tools/art.mjs` | Portraits and photos made with GPT Image, and the script and prompts that make them |

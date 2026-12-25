@@ -21,6 +21,10 @@ Related documents:
 | `__g.auto = false`, `__g.tick(1 / 60)`, `__g.render()` | Stops the clock and steps it by hand, also in a hidden tab |
 | `__g.C`, `__g.W`, `__g.cam` | Clove, the room, the camera |
 
+## Full or light picture
+
+Add `?gfx=lite` or `?gfx=full` to the address to choose one by hand. `__g.gfx` shows what is running: `lite`, the sharpness `dpr`, how often shadows are redrawn (`every`), and in `log` the steps taken because frames were slow. With `full` the game never steps down.
+
 ## Fresh order
 
 ```js

@@ -92,11 +92,13 @@ export class Cloth {
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const r = restFn(i / (nu - 1), j / (nv - 1)), k = (j * nu + i) * 3; this.R[k] = r[0]; this.R[k + 1] = r[1]; this.R[k + 2] = r[2]; }
     this.C = []; const con = (a, b, s) => { const x = this.R; this.C.push([a * 3, b * 3, Math.hypot(x[a * 3] - x[b * 3], x[a * 3 + 1] - x[b * 3 + 1], x[a * 3 + 2] - x[b * 3 + 2]), s]); };
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * nu + i; if (j < nv - 1) con(a, a + nu, 1); if (i < nu - 1) con(a, a + 1, .9); if (i < nu - 1 && j < nv - 1) { con(a, a + nu + 1, .35); con(a + 1, a + nu, .35); } if (j < nv - 2) con(a, a + 2 * nu, .12); if (i < nu - 2) con(a, a + 2, .1); }
+    // the same links as flat arrays, which is what runs every step; a link between two pinned points does nothing
+    const live = this.C.filter(c => c[1] >= nu * 3 || c[0] >= nu * 3); this.ab = new Uint16Array(live.flatMap(c => [c[0], c[1]])); this.Ls = new Float64Array(live.flatMap(c => { const a = c[0] < nu * 3 ? 0 : 1, b = c[1] < nu * 3 ? 0 : 1; return [c[2], c[3], a / (a + b), b / (a + b)]; }));
     this.shell = new Shell(nu, nv, o.th ?? .006); this.meshes = [mat, ink({ color: o.ink })].map((m, k) => { const s = new THREE.Mesh(this.shell.geo, m); s.frustumCulled = false; s.castShadow = !k; s.receiveShadow = true; scene.add(s); return s; });
     this.cols = []; this.wind = V();
   }
   step(dt, t, ride) {
-    const { nu, nv, p, q, g, R } = this, e = this.bone.m.elements, n = nu * nv, fr = dt * 120, kv = Math.pow(.945, fr) * clamp(dt / (this.h || dt), .5, 2); this.h = dt;
+    const { nu, nv, p, q, g, R, ab, Ls } = this, e = this.bone.m.elements, n = nu * nv, fr = dt * 120, kv = Math.pow(.945, fr) * clamp(dt / (this.h || dt), .5, 2); this.h = dt;
     for (let k = 0; k < n * 3; k += 3) { const x = R[k], y = R[k + 1], z = R[k + 2]; g[k] = e[0] * x + e[4] * y + e[8] * z + e[12]; g[k + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; g[k + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; }
     if (!this.init || Math.hypot(p[0] - g[0], p[2] - g[2]) > .6) { p.set(g); q.set(g); this.init = true; }
     else for (let k = nu * 3; k < n * 3; k += 3) for (const v of [p, q]) { const x = v[k] - ride.a.x, z = v[k + 2] - ride.a.z; v[k] = ride.a.x + x * ride.c + z * ride.s + ride.d.x; v[k + 1] += ride.d.y; v[k + 2] = ride.a.z - x * ride.s + z * ride.c + ride.d.z; }
@@ -105,9 +107,9 @@ export class Cloth {
       const w = Math.sin(t * 1.3 + i * .35 + j * .2) * .06 * f * dt * dt * 4;
       for (let a = 0; a < 3; a++) { const v = clamp((p[k + a] - q[k + a]) * kv, -vm, vm); q[k + a] = p[k + a]; p[k + a] += v + (g[k + a] - p[k + a]) * hold + (a === 1 ? -G : w); } } }
     for (let it = 0; it < 5; it++) {
-      for (const [a, b, L, s] of this.C) { const x = p[b] - p[a], y = p[b + 1] - p[a + 1], z = p[b + 2] - p[a + 2], d = Math.sqrt(x * x + y * y + z * z) || 1e-6, m = (d - L) / d * s, wa = a < nu * 3 ? 0 : 1, wb = b < nu * 3 ? 0 : 1, w = wa + wb; if (!w) continue; const fa = m * wa / w, fb = m * wb / w; p[a] += x * fa; p[a + 1] += y * fa; p[a + 2] += z * fa; p[b] -= x * fb; p[b + 1] -= y * fb; p[b + 2] -= z * fb; }
+      for (let i = 0, k = 0; i < ab.length; i += 2, k += 4) { const a = ab[i], b = ab[i + 1], x = p[b] - p[a], y = p[b + 1] - p[a + 1], z = p[b + 2] - p[a + 2], d = Math.sqrt(x * x + y * y + z * z) || 1e-6, m = (d - Ls[k]) / d * Ls[k + 1], fa = m * Ls[k + 2], fb = m * Ls[k + 3]; p[a] += x * fa; p[a + 1] += y * fa; p[a + 2] += z * fa; p[b] -= x * fb; p[b + 1] -= y * fb; p[b + 2] -= z * fb; }
       if (it % 2 === 0) for (const c of this.cols) { const ax = c.A.x, ay = c.A.y, az = c.A.z, bx = c.B.x - ax, by = c.B.y - ay, bz = c.B.z - az, bb = bx * bx + by * by + bz * bz || 1e-6, r = c.r + .016;
-        for (let k = nu * 3; k < n * 3; k += 3) { const x = p[k] - ax, y = p[k + 1] - ay, z = p[k + 2] - az, h = clamp((x * bx + y * by + z * bz) / bb), X = x - bx * h, Y = y - by * h, Z = z - bz * h, d = X * X + Y * Y + Z * Z; if (d < r * r && d > 1e-9) { const m = (r - Math.sqrt(d)) / Math.sqrt(d); p[k] += X * m; p[k + 1] += Y * m; p[k + 2] += Z * m; const s = m * .8; q[k] += X * s; q[k + 1] += Y * s; q[k + 2] += Z * s; } } } // a knee slides the cloth along, it does not kick it
+        for (let k = nu * 3; k < n * 3; k += 3) { const x = p[k] - ax, y = p[k + 1] - ay, z = p[k + 2] - az, h = clamp((x * bx + y * by + z * bz) / bb), X = x - bx * h, Y = y - by * h, Z = z - bz * h, d = X * X + Y * Y + Z * Z; if (d < r * r && d > 1e-9) { const e = Math.sqrt(d), m = (r - e) / e; p[k] += X * m; p[k + 1] += Y * m; p[k + 2] += Z * m; const s = m * .8; q[k] += X * s; q[k + 1] += Y * s; q[k + 2] += Z * s; } } } // a knee slides the cloth along, it does not kick it
     }
   }
   write() { this.shell.update(this.p); }

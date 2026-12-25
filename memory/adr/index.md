@@ -19,3 +19,4 @@ Decisions:
 - [0005 Deploy with two jobs](0005-deploy-with-two-jobs.md): GitHub Pages from Actions, with build and deploy apart. Read this before editing the workflow.
 - [0006 Audio files](0006-audio-files.md): Ship music and short effects with the game. Read before replacing clips or changing their loading.
 - [0007 Painted pictures](0007-painted-pictures.md): Portraits and photos are generated image files in `art/`. Read this before adding or replacing a picture.
+- [0008 A light picture for tablets](0008-a-light-picture-for-tablets.md): Android starts on a cheaper way of drawing that looks nearly the same. Read this before adding an effect, a shader or a per-frame cost.

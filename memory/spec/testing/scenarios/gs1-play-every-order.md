@@ -5,6 +5,7 @@ Status: Active (2026-12-25)
 ## Setup
 
 - Seed: [fresh order](../seeds/index.md), the console hook that sets out an order from the start. Repeat for `rolls`, `cake`, `ginger` and `bread`.
+- After changing a shader, a shape builder or the drawing itself, do this with the [light picture](../seeds/index.md) too.
 - Keep the tab in front: the game stands still in a hidden one.
 
 ## Action
@@ -28,6 +29,7 @@ await bake('rolls');
 
 - `__g.F.done` becomes 1.
 - Clove ticks the order off, and the chalkboard menu opens with its result and stars.
+- Her head, hair, apron and body move as one while she walks.
 - The console shows no errors. A script error is logged, not thrown, so look.
 
 ## Covers

@@ -1,6 +1,7 @@
 // Cel shading: two-tone light with hue-shifted shade, inked outlines, a sun patch cast by the
 // window, and stepped pools of lamp and oven light. Everything in the scene uses these materials.
 import * as THREE from 'three';
+import { LITE } from './quality.js';
 
 export const WIN = { x: -2.3, y: 1.86, w: .74, h: .66, z: -2.3 };   // the window that shapes the sun patch
 export const SUN = new THREE.Vector3(-.35, .9, -1).normalize();
@@ -64,6 +65,7 @@ float seg(vec3 o,vec3 a,vec3 b){ // distance from the sun ray to a segment
   float s=max(dot(a+v*t-o,u),0.); return length(o+u*s-a-v*t);
 }
 float win(vec3 w){
+  if(uSun<=0.) return 0.;
   float t=(${f(WIN.z)}-w.z)/S.z; if(t<0.) return 0.;
   vec2 h=(w+S*t).xy-vec2(${f(WIN.x)},${f(WIN.y)}),a=abs(h); float e=.012+t*.004;
   float m=dn(${f(WIN.w)}-e,${f(WIN.w)}+e,a.x)*dn(${f(WIN.h)}-e,${f(WIN.h)}+e,a.y);
@@ -71,11 +73,21 @@ float win(vec3 w){
   float T=uTime*.5; float l=sin(h.x*11.+sin(h.y*8.+T)*1.3+T*.4)*sin(h.y*13.-sin(h.x*9.-T*.8)*1.2)+.9*(h.y*1.1-h.x*.7);
   m*=dn(1.02,1.06+e*2.,l);
   #ifdef CAST
+  if(m<=.001) return 0.;
   vec3 b=uWho; float d=min(seg(w,b+vec3(0,.12,0),b+vec3(0,1.15,0))-.15,min(seg(w,b+vec3(0,1.42,0),b+vec3(0,1.5,0))-.19,seg(w,b+vec3(0,1.66,-.05),b+vec3(0,1.72,-.08))-.21));
   m*=up(-.012,.012,d);
   #endif
   return m;
 }
+#if defined(LITE) && defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+float soft(sampler2D m,vec2 size,float bias,vec4 q){ // nine taps with smooth weights: a clean edge from a small map
+  vec3 p=q.xyz/q.w; p.z+=bias; if(p.x<0.||p.x>1.||p.y<0.||p.y>1.||p.z>1.) return 1.;
+  vec2 t=p.xy*size-.5,i=floor(t+.5),f=t-i; vec3 X=vec3(.5*(.5-f.x)*(.5-f.x),.75-f.x*f.x,.5*(.5+f.x)*(.5+f.x)),Y=vec3(.5*(.5-f.y)*(.5-f.y),.75-f.y*f.y,.5*(.5+f.y)*(.5+f.y)); float s=0.;
+  #define TAP(a,b) step(p.z,unpackRGBAToDepth(textureLod(m,(i+.5+vec2(a,b))/size,0.)))
+  s+=Y.x*(X.x*TAP(-1.,-1.)+X.y*TAP(0.,-1.)+X.z*TAP(1.,-1.)); s+=Y.y*(X.x*TAP(-1.,0.)+X.y*TAP(0.,0.)+X.z*TAP(1.,0.)); s+=Y.z*(X.x*TAP(-1.,1.)+X.y*TAP(0.,1.)+X.z*TAP(1.,1.));
+  return s;
+}
+#endif
 void main(){
   vec3 N=normalize(vN);
   #ifdef DOUBLE_SIDED
@@ -91,11 +103,17 @@ void main(){
   vec3 c;
   #if NUM_DIR_LIGHTS > 0
   vec3 L=directionalLights[0].direction;
-  float sh=1.;
+  float sh=1.,nl=dot(N,L);
   #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
-  if(receiveShadow){ DirectionalLightShadow q=directionalLightShadows[0]; sh=getShadow(directionalShadowMap[0],q.shadowMapSize,q.shadowIntensity,q.shadowBias,q.shadowRadius,vDirectionalShadowCoord[0]); sh=up(.32,.68,sh); }
+  if(receiveShadow){ DirectionalLightShadow q=directionalLightShadows[0];
+  #ifdef LITE
+  if(nl>-.06) sh=soft(directionalShadowMap[0],q.shadowMapSize,q.shadowBias,vDirectionalShadowCoord[0]);
+  #else
+  sh=getShadow(directionalShadowMap[0],q.shadowMapSize,q.shadowIntensity,q.shadowBias,q.shadowRadius,vDirectionalShadowCoord[0]);
   #endif
-  float nl=dot(N,L),w=fwidth(nl)+.006,lit=up(.04-w,.04+w,nl)*sh;
+  sh=up(.32,.68,sh); }
+  #endif
+  float w=fwidth(nl)+.006,lit=up(.04-w,.04+w,nl)*sh;
   c=mix(b*uSh,b,lit);
   c*=mix(mix(vec3(1.),uSh,.42),vec3(1.),up(-.42-w,-.42+w,nl));
   c*=1.+.07*up(.80-w,.80+w,nl)*lit;
@@ -133,7 +151,7 @@ const DEF = new THREE.Vector3(.70, .52, .47);
 export function toon(o = {}) {
   const base = new THREE.Color(o.color ?? '#ffffff'); let sh = DEF.clone();
   if (o.shade) { const s = new THREE.Color(o.shade); sh.set(s.r / Math.max(base.r, .001), s.g / Math.max(base.g, .001), s.b / Math.max(base.b, .001)); }
-  const defines = {}; if (o.map) defines.TEX = 1; if (o.face) defines.FACE = 1; if (o.hair) defines.HAIR = 1; if (o.swirl) defines.SWIRL = 1; if (o.cast2) defines.CAST = 1;
+  const defines = {}; if (LITE) defines.LITE = 1; if (o.map) defines.TEX = 1; if (o.face) defines.FACE = 1; if (o.hair) defines.HAIR = 1; if (o.swirl) defines.SWIRL = 1; if (o.cast2) defines.CAST = 1;
   const m = new THREE.ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG, lights: true, defines, vertexColors: !!o.vc, side: o.side ?? THREE.FrontSide, transparent: o.alpha !== undefined,
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.lights, { uBase: { value: base }, uSh: { value: sh }, uHi: { value: new THREE.Color(o.hair || '#fff') }, uRim: { value: o.rim ?? 0 }, uGloss: { value: o.gloss ?? 0 }, uEmit: { value: o.emit ?? 0 }, uAlpha: { value: o.alpha ?? 1 }, uHov: { value: 0 } }]),

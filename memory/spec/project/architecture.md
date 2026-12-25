@@ -18,6 +18,7 @@ Related documents:
 | --- | --- |
 | `geo.js` | Shape building: signed-distance sculpting, swept tubes, thin shells, batches, canvas textures, maths helpers |
 | `toon.js` | The two materials everything uses, `toon()` and `ink()`, and the shared light values |
+| `quality.js` | Whether this device gets the full or the light picture, and `few()`, which thins out round shapes on the light one |
 | `sim.js` | Springs for hair and ribbons, the hair puff, the apron cloth |
 | `clove.js` | Clove: body, face, walking, reaching, holding |
 | `bakery.js` | The room, furniture, basic props and the cat |
@@ -36,7 +37,7 @@ Related documents:
 
 ## Boundaries
 
-- `geo.js` and `toon.js` know nothing about the game. `clove.js` and `sim.js` know nothing about orders.
+- `geo.js`, `toon.js` and `quality.js` know nothing about the game. `clove.js` and `sim.js` know nothing about orders.
 - `game.js` puts it together and hands `orders.js` one object, `k`, with what a script may use.
 - Static room parts go into one batch, so detail costs few draw calls. Only what moves is its own mesh.
 

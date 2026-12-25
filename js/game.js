@@ -5,6 +5,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { LITE, FIXED, TOUCH as touch } from './quality.js';
 import { V, clamp, lerp, sstep, damp, ball, box, part } from './geo.js';
 import { toon, ink, U, hover } from './toon.js';
 import { Clove } from './clove.js';
@@ -15,18 +16,27 @@ import { games } from './play.js';
 import { sfx } from './audio.js';
 import { fetchArt } from './pictures.js';
 
-const $ = s => document.querySelector(s), { sin, cos, PI, abs, min, max } = Math, calm = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer: coarse)').matches;
+const $ = s => document.querySelector(s), { sin, cos, PI, abs, min, max } = Math, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 await Promise.race([document.fonts?.load?.('700 40px Gluten') ?? 0, new Promise(r => setTimeout(r, 1500))]).catch(() => { });
 
 /* ---------- renderer ---------- */
-const stage = $('#stage'), R = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); stage.append(R.domElement); let dpr = min(devicePixelRatio || 1, 2);
+const stage = $('#stage'), R = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); stage.append(R.domElement); let dpr = min(devicePixelRatio || 1, LITE ? 1.5 : 2);
 R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NoToneMapping;
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#6fa79b'); const cam = new THREE.PerspectiveCamera(28, 1, .3, 40);
-const key = new THREE.DirectionalLight(0xffffff, 1); key.castShadow = true; key.shadow.mapSize.set(touch ? 2048 : 4096, touch ? 2048 : 4096); Object.assign(key.shadow.camera, { left: -4.4, right: 4.4, top: 4, bottom: -3.4, near: 1, far: 16 }); key.shadow.bias = -.0005; key.shadow.normalBias = .014; key.shadow.radius = 1.6; scene.add(key, key.target);
+const key = new THREE.DirectionalLight(0xffffff, 1); key.castShadow = true; key.shadow.mapSize.setScalar(LITE ? 1536 : touch ? 2048 : 4096); Object.assign(key.shadow.camera, { left: -4.4, right: 4.4, top: 4, bottom: -3.4, near: 1, far: 16 }); key.shadow.bias = -.0005; key.shadow.normalBias = .014; key.shadow.radius = 1.6; scene.add(key, key.target);
+/* The full picture goes through a wide-range buffer, a bloom and a grade. The light one is drawn straight to the screen, which on a tablet is most of
+   the work saved: the same grade sits in the materials, and the darker corners and the orange fade are two flat layers over the canvas. */
+THREE.ShaderChunk.colorspace_fragment += `
+  if(linearToOutputTexel(vec4(.5)).r>.6){ // only when this goes to the screen
+    vec3 q=clamp(gl_FragColor.rgb,0.,1.); q=clamp(mix(vec3(dot(q,vec3(.3,.59,.11))),q,1.10),0.,1.); gl_FragColor.rgb=mix(q,q*q*(3.-2.*q),.18); }`;
+let lite = LITE; const veil = id => { const d = document.createElement('div'); d.id = id; d.hidden = true; stage.append(d); return d; }, corners = veil('corners'), wash = veil('wash');
 const W = bakery(scene), C = new Clove(scene); bakes(scene, W); C.onStep = () => sfx.step(); C.place(-1.05, .55, .5);
 const rt = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: 4 }), comp = new EffectComposer(R, rt), bloom = new UnrealBloomPass(new THREE.Vector2(8, 8), .22, .55, 1.0);
 comp.addPass(new RenderPass(scene, cam)); comp.addPass(bloom); comp.addPass(new OutputPass()); const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uFade: { value: 0 } }, vertexShader: 'varying vec2 v; void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform sampler2D tDiffuse; uniform float uFade; varying vec2 v; void main(){ vec3 c=texture2D(tDiffuse,v).rgb; float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,1.10); c=mix(c,c*c*(3.-2.*c),.18); vec2 q=v-.5; float d=dot(q,q); c*=mix(vec3(1.),vec3(.66,.52,.50),smoothstep(.14,.62,d)); c=mix(c,vec3(.95,.38,.11),uFade); gl_FragColor=vec4(c,1.); }' }); comp.addPass(grade);
-let vw = 1, vh = 1; function size() { vw = stage.clientWidth; vh = stage.clientHeight; R.setPixelRatio(dpr); R.setSize(vw, vh, false); comp.setPixelRatio(dpr); comp.setSize(vw, vh); cam.aspect = vw / vh; cam.updateProjectionMatrix(); U.uPx.value = 2 * Math.tan(cam.fov / 2 * PI / 180) / vh; } addEventListener('resize', size); size();
+function goLite() {   // the background is cleared, not shaded, so it gets the grade here
+  lite = true; corners.hidden = false; comp.setPixelRatio(1); comp.setSize(8, 8); const c = scene.background.getRGB({ r: 0, g: 0, b: 0 }, THREE.SRGBColorSpace), l = c.r * .3 + c.g * .59 + c.b * .11, f = v => { v = clamp(lerp(l, v, 1.10)); return lerp(v, v * v * (3 - 2 * v), .18); }; scene.background.setRGB(f(c.r), f(c.g), f(c.b), THREE.SRGBColorSpace);
+}
+let vw = 1, vh = 1; function size() { vw = stage.clientWidth; vh = stage.clientHeight; R.setPixelRatio(dpr); R.setSize(vw, vh, false); if (!lite) { comp.setPixelRatio(dpr); comp.setSize(vw, vh); } cam.aspect = vw / vh; cam.updateProjectionMatrix(); U.uPx.value = 2 * Math.tan(cam.fov / 2 * PI / 180) / vh; } addEventListener('resize', size); size(); if (lite) goLite();
 
 /* ---------- timing helpers ---------- */
 const TW = []; let T = 0; const io = x => x * x * (3 - 2 * x), back = x => 1 + 2.7 * (x - 1) ** 3 + 1.7 * (x - 1) ** 2, lin = x => x;
@@ -157,7 +167,7 @@ function menu(res) { // resolves with the chosen order, or null to carry on; res
 }
 $('#menu').onclick = e => { const b = e.target.closest('.dish'); if (b) { const id = b.dataset.o; closeMenu?.(id === now && !F.done ? null : id); } else if (e.target.closest('#again')) closeMenu?.($('#again').dataset.o); else if (e.target.closest('#keep') || (e.target.id === 'menu' && $('#won').hidden)) closeMenu?.(null); };
 $('#menu').onkeydown = e => { const l = [...$('#menu').querySelectorAll('button:not([hidden])')], i = l.indexOf(document.activeElement); if (e.key === 'Tab') { e.preventDefault(); l[(i + (e.shiftKey ? l.length - 1 : 1)) % l.length].focus(); } else if (/^Arrow/.test(e.key)) { e.preventDefault(); l[(i + (/Right|Down/.test(e.key) ? 1 : l.length - 1)) % l.length].focus(); } };
-const fade = (v, d) => { const a = grade.uniforms.uFade.value; return tween(d, x => { grade.uniforms.uFade.value = lerp(a, v, x); }); };
+const fade = (v, d) => { const u = grade.uniforms.uFade, a = u.value; return tween(d, x => { u.value = lerp(a, v, x); wash.hidden = !lite || u.value < .002; wash.style.opacity = u.value.toFixed(3); }); };
 async function lay(id, fresh) { // fade, clear the room, set out an order (as it was left, unless it is finished)
   runId++; C.stop(); hold = null; setHov(null); hint(null); sfx.whoosh(); await fade(1, .35); if (id !== now) SAVED[now] = F; setOrder(id); F = !fresh && SAVED[id] && !SAVED[id].done ? SAVED[id] : NEW(); const kept = F === SAVED[id]; delete SAVED[id]; cm.visible = false; C.place(-1.05, .55, .5); C.puff.init = C.cloth.init = false; sync(); W.close = F.cur; W.snowK = 0; shot(); $('#ticket').classList.remove('new'); void $('#ticket').offsetWidth; $('#ticket').classList.add('new'); await fade(0, .45); return kept;
 }
@@ -231,7 +241,7 @@ function tick(dt) {
   if (bake > 0 && !W.town?.on) { bake -= dt; const v = clamp(1 - bake / 7); O.load().bake(v); if (bake <= 0) bakeWatch(); } confettiTick(dt); document.body.classList.toggle('busy', busy); if (W.catState === 'sleep' && (zz += dt) > 1.7) { zz = 0; emote('z', W.cat.position.clone().add(V(.20, .22, .1)), { s: .10, d: 2.2, v: .22, w: .05 }); } if (['baked', 'cool'].includes(F.tray) && O.load().visible && (W.sm = (W.sm || 0) + dt) > .45) { W.sm = 0; emote('steam', O.load().position.clone().add(V((Math.random() - .5) * .4, .14, (Math.random() - .5) * .2)), { s: .13, d: 1.5, a: .6, v: .25, w: .02 }); }
   W.bellV = (W.bellV || 0) * Math.exp(-2.2 * dt); W.bell.rotation.z = sin(T * 17) * .09 * W.bellV; streams(dt);
   if ((W.potT = (W.potT ?? 1) - dt) < 0 && scene.visible && !W.town?.on) { W.potT = 1.5 + Math.random() * 1.6; emote('steam', V(1.10 + Math.random() * .05, 1.34, -1.94), { d: 2.6, s: .15 + Math.random() * .05, v: .20, w: .05, a: .55 }); } // the pot on the stove
-  const M = new THREE.Matrix4(), S = V(), Q = new THREE.Quaternion(); PP.forEach((q, i) => { if (q.l > 0) { q.l -= dt * q.d; q.p.addScaledVector(q.v, dt); if (!q.hard) q.v.multiplyScalar(Math.exp(-3.2 * dt)); q.v.y += q.g * dt * .12; const k = max(0, q.l), r = q.hard ? q.r : q.r * min(1, (1 - k) * 7 + .25) * Math.pow(k, .55); S.setScalar(max(r, 1e-5)); M.compose(q.p, Q, S); if (q.l <= 0) q.hard = 0; } else M.makeScale(0, 0, 0); for (const m of pm) m.setMatrixAt(i, M); }); for (const m of pm) m.instanceMatrix.needsUpdate = true;
+  if (PP.some(q => q.l > 0) || pm[0].visible) { const M = new THREE.Matrix4(), S = V(), Q = new THREE.Quaternion(); for (const m of pm) m.visible = PP.some(q => q.l > 0); PP.forEach((q, i) => { if (q.l > 0) { q.l -= dt * q.d; q.p.addScaledVector(q.v, dt); if (!q.hard) q.v.multiplyScalar(Math.exp(-3.2 * dt)); q.v.y += q.g * dt * .12; const k = max(0, q.l), r = q.hard ? q.r : q.r * min(1, (1 - k) * 7 + .25) * Math.pow(k, .55); S.setScalar(max(r, 1e-5)); M.compose(q.p, Q, S); if (q.l <= 0) q.hard = 0; } else M.makeScale(0, 0, 0); for (const m of pm) m.setMatrixAt(i, M); }); for (const m of pm) m.instanceMatrix.needsUpdate = true; }
   for (let i = EM.length - 1; i >= 0; i--) { const e = EM[i]; e.t += dt; const x = e.t / e.d; if (x >= 1) { scene.remove(e.m); e.m.material.dispose(); EM.splice(i, 1); continue; } e.m.position.y += e.v * dt; e.m.position.x = e.x + sin(e.t * 3 + e.h) * e.w; e.m.scale.setScalar(e.s * back(min(1, x * 5)) + .001); e.m.material.opacity = e.a * (1 - sstep(.6, 1, x)); }
   for (const m of prox) { const b = H[m.userData.id].box(); m.position.set(b[0], b[1], b[2]); m.scale.set(b[3], b[4], b[5]); }
   camera(dt);
@@ -241,8 +251,26 @@ function tick(dt) {
   const lab = $('#lab'); if (hov && started && !(busy && hov !== 'clove')) { const n = hold ? `Use ${ITEMS[hold].word} with ${H[hov].name().toLowerCase()}` : H[hov].name(); if (lab.textContent !== n) lab.textContent = n; lab.hidden = false; const w = lab.offsetWidth; if (document.activeElement?.classList.contains('dot') || !mouse.in) { const b = H[hov].box(); pv.set(b[0], b[1] + b[4] / 2, b[2]).project(cam); lab.style.transform = `translate(${clamp((pv.x + 1) / 2 * vw - w / 2, 8, vw - w - 8)}px,${max(8, (1 - pv.y) / 2 * vh - 40)}px)`; } else lab.style.transform = `translate(${clamp(mouse.cx - w / 2, 8, vw - w - 8)}px,${max(8, mouse.cy - 48)}px)`; } else lab.hidden = true;
   const tm = $('#timer'); if (bake > 0 && !W.town?.on) { tm.hidden = false; tm.style.setProperty('--p', clamp(1 - bake / 7)); place(tm, V(1.34, 1.42, -1.5)); } else tm.hidden = true;
 }
-const render = () => comp.render(); let slow = 0, fr = 0; const clock = new THREE.Clock(); window.__g = { get now() { return now; }, get O() { return O; }, lay, setOrder, icons, dish, DONE, SAVED, get F() { return F; }, set F(v) { F = { ...NEW(), ...v }; sync(); }, C, W, H, U, use, tick, render, cam, CM, scene, R, shot, get busy() { return busy; }, get started() { return started; }, auto: true, V, twirl, cheer, wave, fidgets, fidget, say, pg, photo, tune: { WAVE, CHEER, PAT, CLAP } };
-function loop() { requestAnimationFrame(loop); const d = clock.getDelta(); if (!window.__g.auto) return; if (document.hidden) return; tick(clamp(d, .001, .05)); render(); if (++fr > 60 && d < .12) { slow = d > .024 ? slow + 1 : max(0, slow - 1); // longer gaps are a throttled tab, not a slow GPU
-    if (slow > 50 && dpr > 1) { dpr = max(1, dpr - .35); slow = 0; size(); if (dpr <= 1.3) bloom.enabled = false; } } }
-if (touch) { tips(true); $('#tip').setAttribute('aria-pressed', true); } sync(); tick(.016); render(); $('#load').remove(); document.body.classList.add('ready'); sfx.start(showSound); showSound(); loop();
+let fr = 0, every = LITE ? 2 : 1;   // how often the shadows are drawn again
+const render = () => { if (W.town?.on) W.town.view(); R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = fr++ % every === 0;
+  if (!R.shadowMap.needsUpdate) R.info.render.frame++;   // three.js renews bones and instances once per frame number, and counts on the shadow pass to do it: without this they would show the last frame's pose
+  lite ? R.render(scene, cam) : comp.render(); };
+/* ---------- keeping up: while frames stay slow, do less, one step at a time. A step that did not help is taken back ---------- */
+const sharp = v => () => { const was = dpr; if (dpr <= v) return false; dpr = v; size(); return () => { dpr = was; size(); return 'sharp'; }; };
+const steps = [
+  ...LITE ? [] : [['sharp', sharp(1.5)], ['light', () => { const go = R.compileAsync ? R.compileAsync(scene, cam) : Promise.resolve(); go.then(() => { goLite(); size(); }); return true; }], ['shade', () => { every = 2; return true; }]],
+  ['sharp', sharp(1.25)], ['sharp', sharp(1)], ['shade', () => { every = 3; return true; }], ['sharp', sharp(.8)],
+];
+const pace = { n: -60, sum: 0, bad: 0, was: 0, undo: null, log: [] };
+function keepUp(d) {
+  if (FIXED || d > .12) return;   // longer gaps are a throttled tab, not a slow device
+  if (++pace.n <= 0) return; pace.sum += d; if (pace.n < 45) return;
+  const a = pace.sum / pace.n; pace.n = pace.sum = 0;
+  if (pace.undo) { const back = pace.undo; pace.undo = null; if (a > pace.was * .95) { const kind = back(); for (let i = steps.length - 1; i >= 0; i--) if (steps[i][0] === kind) steps.splice(i, 1); pace.log.push('back'); pace.n = -20; return; } }
+  pace.bad = a > .0225 ? pace.bad + 1 : 0; if (pace.bad < 2) return; pace.bad = 0;
+  while (steps.length) { const [name, go] = steps.shift(), r = go(); if (!r) continue; pace.log.push(name); pace.was = a; pace.undo = typeof r === 'function' ? r : null; pace.n = -20; break; }
+}
+const clock = new THREE.Clock(); window.__g = { get now() { return now; }, get O() { return O; }, lay, setOrder, icons, dish, DONE, SAVED, get F() { return F; }, set F(v) { F = { ...NEW(), ...v }; sync(); }, C, W, H, U, use, tick, render, cam, CM, scene, R, shot, get busy() { return busy; }, get started() { return started; }, auto: true, V, get gfx() { return { lite, dpr, every, log: pace.log }; }, keepUp, twirl, cheer, wave, fidgets, fidget, say, pg, photo, tune: { WAVE, CHEER, PAT, CLAP } };
+function loop() { requestAnimationFrame(loop); const d = clock.getDelta(); if (!window.__g.auto) return; if (document.hidden) return; tick(clamp(d, .001, .05)); render(); keepUp(d); }
+if (touch) { tips(true); $('#tip').setAttribute('aria-pressed', true); } sync(); tick(.016); render(); $('#load').remove(); performance.mark('ready'); document.body.classList.add('ready'); sfx.start(showSound); showSound(); loop();
 window.claude?.hot?.snapshot?.(() => ({ F, now, done: [...DONE], started })); window.claude?.hot?.ready?.(d => { if (d?.F && d.started) { setOrder(Q.list[d.now] ? d.now : 'rolls'); for (const i of d.done || []) DONE.add(i); F = { ...NEW(), ...d.F }; started = true; document.body.classList.add('play'); sync(); } });

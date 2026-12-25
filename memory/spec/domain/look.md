@@ -7,6 +7,7 @@ Simple cel shading with inked outlines, warm morning light, a storybook bakery.
 Related documents:
 
 - [Architecture](../project/architecture.md): Which module builds what. Read this for where a new prop goes.
+- [ADR 0008 A light picture for tablets](../../adr/0008-a-light-picture-for-tablets.md): The two ways a frame is drawn. Read this before adding an effect or a shader.
 - [ADR 0002 Everything is built from code](../../adr/0002-everything-is-built-from-code.md): Why props are shapes in code. Read this before importing a model.
 
 ## Rules
@@ -25,6 +26,14 @@ Related documents:
 
 ## Limits
 
-- The default view held about 400 draw calls and 1.5 million triangles on 2026-12-25, about 4 ms a frame on a recent Mac that is otherwise idle. The street on foot holds about 2.3 million triangles. Batch what does not move.
-- If frames stay slow, the game lowers its own resolution and then drops the bloom.
+- There are two pictures, full and light. Android phones and tablets start on the light one, and any other device moves to it when frames stay slow. They should be hard to tell apart; [ADR 0008](../../adr/0008-a-light-picture-for-tablets.md) says what differs.
+- What each held on 2026-12-25. GPU time is on a recent Mac, so compare the columns, not the values:
+
+| View | Full: triangles, draw calls, GPU | Light: triangles, draw calls, GPU |
+| --- | --- | --- |
+| Bakery | 1.46 million, 395, 8.4 ms | 0.66 million, 328, 2.3 ms |
+| Street on foot | 1.23 million, 312, 6.2 ms | 0.65 million, 249, 1.5 ms |
+| Bike ride | 1.38 million, 317, 6.7 ms | 0.76 million, 249, 1.8 ms |
+
+- Batch what does not move. In town, build in pieces that can be left out when they are off screen (`Batch.split`), and nothing in the room moves or is drawn while Clove is out.
 - A shader must not divide by zero or take a power of a negative number: one bad pixel in an additive layer turns into a black block once the bloom spreads it.
