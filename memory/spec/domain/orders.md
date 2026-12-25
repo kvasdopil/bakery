@@ -29,6 +29,7 @@ Related documents:
 - **Every order ends at the chalkboard**, the bike ride included: Clove ticks the order off and the menu opens with the result and the stars. When all four are ticked, it says so. A player must never be left wondering whether it is over.
 - **Baking takes seven seconds.** Where an order has something to fetch, that is the time to do it.
 - **Hotspots an order does not use still answer**, with a line from the shared set in `base`.
+- **Clove talks like a person.** She uses contractions and full, short sentences, and her jokes are not explained. Avoid chopping a line into fragments, lists of three made for rhythm, and a punchline after every remark. The [Humanizer skill](https://github.com/blader/humanizer) was used on all the text on 2026-12-25; run new lines through it too.
 - **A wrong item gets a joke**, never a penalty.
 
 ## Adding one

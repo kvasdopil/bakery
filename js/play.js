@@ -14,7 +14,7 @@ const HELP = 'Clove can do it', sw = a => a[0] === '#' ? `<s style="--c:${a}"></
 const WORD = [['Rustic!', 'Homemade!', 'It has charm!'], ['Lovely!', 'Tidy!', 'Good hands!'], ['Perfect!', 'Chef\'s kiss!', 'Flawless!']];
 
 export function games(k) {
-  const { cam, sfx, wait } = k, P = { x: 0, y: 0, dx: 0, dy: 0, down: 0, hit: 0, up: 0, used: 0, v: 0, rest: 0 }, keys = new Set(), pad = $('#pad'), card = $('#card'), aim = $('#aim'), ghost = $('#ghost'), pick = $('#pick'), grade = $('#grade'), bar = card.querySelector('.bar');
+  const { cam, sfx, wait } = k, P = { x: 0, y: 0, dx: 0, dy: 0, down: 0, hit: 0, up: 0, held: 0, tap: 0, used: 0, v: 0, rest: 0 }, keys = new Set(), pad = $('#pad'), card = $('#card'), aim = $('#aim'), ghost = $('#ghost'), pick = $('#pick'), grade = $('#grade'), bar = card.querySelector('.bar');
   let G = null, lx = 0, ly = 0, known = 0, choosing = null; const api = { all: 0, h: 0, get on() { return !!G || !!choosing; }, get id() { return G?.o.id; }, get P() { return P; }, get auto() { return !!G?.auto || !!api.all; }, get bot() { return G?.o.bot; } };
 
   /* ---------- screen and world ---------- */
@@ -26,10 +26,12 @@ export function games(k) {
   const mark = (v, s = 1) => { aim.hidden = !v; if (!v) return; const [x, y] = scr(v); aim.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${s.toFixed(3)})`; };
 
   /* ---------- pointer ---------- */
+  // down: the button, a finger or space is held; held: that or an arrow key; hit and up: the frame it changed; tap: a quick press, on its release
+  let finger = null, t0 = 0;
   const at = e => { P.x = e.clientX; P.y = e.clientY; known = 1; };
-  pad.addEventListener('pointerdown', e => { e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ } at(e); if (e.pointerType === 'touch') { lx = P.x; ly = P.y; } if (G?.auto) return; P.down = P.hit = P.used = 1; pad.classList.add('dn'); });
-  pad.addEventListener('pointermove', e => { if (G?.auto) return; const d = hypot(e.clientX - P.x, e.clientY - P.y); at(e); if (G && G.t > .15 && (G.mv = (G.mv || 0) + d) > 24) P.used = 1; });
-  const lift = () => { if (P.down && !G?.auto) { P.down = 0; P.up = 1; } pad.classList.remove('dn'); }; for (const n of ['pointerup', 'pointercancel']) pad.addEventListener(n, lift); addEventListener('blur', () => { keys.clear(); lift(); });
+  pad.addEventListener('pointerdown', e => { e.preventDefault(); if (e.button || P.down && !G?.auto) return; finger = e.pointerId; try { pad.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ } at(e); if (e.pointerType === 'touch') { lx = P.x; ly = P.y; } if (G?.auto) return; P.down = P.hit = P.used = 1; pad.classList.add('dn'); });
+  pad.addEventListener('pointermove', e => { if (G?.auto || P.down && finger !== null && e.pointerId !== finger) return; const d = hypot(e.clientX - P.x, e.clientY - P.y); at(e); if (G && G.t > .15 && (G.mv = (G.mv || 0) + d) > 24) P.used = 1; });
+  const lift = () => { finger = null; if (P.down && !G?.auto) { P.down = 0; P.up = 1; } pad.classList.remove('dn'); }; for (const n of ['pointerup', 'pointercancel']) pad.addEventListener(n, e => { if (e.pointerId === finger) lift(); }); pad.addEventListener('contextmenu', e => e.preventDefault()); addEventListener('blur', () => { keys.clear(); lift(); });
   addEventListener('pointermove', e => { if (!G) { P.x = e.clientX; P.y = e.clientY; known = e.pointerType !== 'touch'; } }, { passive: true });
   addEventListener('keydown', e => { if (choosing) { const n = +e.key; if (n && choosing.ids[n - 1]) choosing.done(choosing.ids[n - 1]); return; } if (!G || G.auto || e.target.closest?.('#card')) return; if (/^(Arrow|Enter$| $)/.test(e.key)) { e.preventDefault(); P.used = 1; if (e.key[0] === 'A') keys.add(e.key); else if (!e.repeat) P.down = P.hit = 1; } else if (e.key === 'Escape') $('#skip').click(); });
   addEventListener('keyup', e => { keys.delete(e.key); if (G && !G.auto && (e.key === ' ' || e.key === 'Enter')) lift(); });
@@ -51,10 +53,10 @@ export function games(k) {
   api.step = dt => {
     if (!G) return; const g = G, o = g.o; g.t += dt; const auto = g.auto || api.all;
     if (auto) { const b = o.bot(g.t); if (b) { const d = b[2] ? 1 : 0; if (d && !P.down) P.hit = 1; if (!d && P.down) P.up = 1; [P.x, P.y] = b; P.down = d; P.used = 1; } } else if (keys.size) { const s = 460 * dt; P.x = clamp(P.x + ((keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0)) * s, 0, vw()); P.y = clamp(P.y + ((keys.has('ArrowDown') ? 1 : 0) - (keys.has('ArrowUp') ? 1 : 0)) * s, 0, vh()); }
-    P.dx = P.x - lx; P.dy = P.y - ly; lx = P.x; ly = P.y; P.v = lerp(P.v, hypot(P.dx, P.dy) / dt, min(1, dt * 10)); P.rest = P.v > 25 || P.down || P.hit ? 0 : P.rest + dt;
+    P.dx = P.x - lx; P.dy = P.y - ly; lx = P.x; ly = P.y; P.v = lerp(P.v, hypot(P.dx, P.dy) / dt, min(1, dt * 10)); P.rest = P.v > 25 || P.down || P.hit ? 0 : P.rest + dt; P.held = P.down || !auto && keys.size ? 1 : 0; if (P.hit) t0 = g.t; P.tap = P.up && g.t - t0 < .25 ? 1 : 0;
     const end = g.lock ? 0 : o.step(P, dt, g.t); P.hit = P.up = 0; if (end || g.over) return over(); if (G !== g) return;
     if (o.hud) { const h = o.hud(); bar.style.setProperty('--v', clamp(h.v)); bar.classList.toggle('zone', !!h.zone); bar.dataset.l = h.label || ''; if (h.zone) { bar.style.setProperty('--a', h.zone[0]); bar.style.setProperty('--b', h.zone[1]); } } if (o.finish) { const w = o.ready() ? o.finish : HELP; if ($('#skip').textContent !== w) { $('#skip').textContent = w; $('#skip').classList.toggle('go', w !== HELP); } }
-    const show = o.id !== 'explore' && !auto && !g.lock && g.t > .35 && (!P.used || P.rest > 3.5); if (show !== !ghost.hidden) { ghost.hidden = !show; g.gt = 0; } if (show) { const b = (o.demo || o.bot)(g.gt += dt); if (b) { ghost.style.transform = `translate(${b[0].toFixed(1)}px,${b[1].toFixed(1)}px)`; ghost.classList.toggle('dn', !!b[2]); } }
+    const show = o.id !== 'explore' && !auto && !g.lock && g.t > .35 && (!P.used || P.rest > 3.5 && !o.free); if (show !== !ghost.hidden) { ghost.hidden = !show; g.gt = 0; } if (show) { const b = (o.demo || o.bot)(g.gt += dt); if (b) { ghost.style.transform = `translate(${b[0].toFixed(1)}px,${b[1].toFixed(1)}px)`; ghost.classList.toggle('dn', !!b[2]); } }
   };
   const lock = p => { const g = G; g.lock = 1; return p.then(() => { g.lock = 0; }); };
 
@@ -66,7 +68,7 @@ export function games(k) {
     const done = id => { if (!choosing) return; choosing = null; set(id); pick.hidden = true; api.h = 0; document.body.classList.remove('gaming'); document.activeElement?.blur(); sfx.pick(); res(id); }; choosing = { ids, done };
     box.onpointerover = e => { const b = e.target.closest('button'); if (b && e.pointerType !== 'touch') set(b.dataset.c); }; box.onfocusin = e => { const b = e.target.closest('button'); if (b) set(b.dataset.c); }; box.onclick = e => { const b = e.target.closest('button'); if (b) done(b.dataset.c); };
     pick.onkeydown = e => { const l = [...box.children], i = l.indexOf(document.activeElement), s = /Right|Down/.test(e.key) || (e.key === 'Tab' && !e.shiftKey) ? 1 : /Left|Up/.test(e.key) || e.key === 'Tab' ? -1 : 0; if (s) { e.preventDefault(); l[(i + s + l.length) % l.length].focus(); } };
-    const first = ids[Math.random() * ids.length | 0]; box.querySelector(`[data-c="${first}"]`).focus({ preventScroll: true }); set(first); if (api.all) wait(.5).then(() => done(first));
+    const first = ids.includes(o.now) ? o.now : ids[Math.random() * ids.length | 0]; box.querySelector(`[data-c="${first}"]`).focus({ preventScroll: true }); set(first); if (api.all) wait(.5).then(() => done(first));
   });
 
   /* ---------- the moves ---------- */

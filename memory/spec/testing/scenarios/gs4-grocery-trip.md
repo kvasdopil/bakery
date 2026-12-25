@@ -20,7 +20,7 @@ Status: Active (2026-12-25)
 - When Loaf looks and Clove stands still, the basket is behind her back and her face can be seen.
 - Loaf walks around the crates, not through them.
 - Afterwards the first step is ticked, the basket is in the kitchen, and the next hint is the mixer.
-- A [free ride](gs2-ride-ends-at-the-chalkboard.md) right after it has its bike, stars and usual size back.
+- A [free ride](gs2-ride-ends-at-the-chalkboard.md) right after it has its stars and usual size back.
 
 ## Covers
 

@@ -9,6 +9,7 @@ Related documents:
 - [ADR 0001 No build step](../../adr/0001-no-build-step.md): Why these are plain modules loaded by the browser. Read this before adding a tool or a package.
 - [ADR 0002 Everything is built from code](../../adr/0002-everything-is-built-from-code.md): How visual assets are built.
 - [ADR 0006 Audio files](../../adr/0006-audio-files.md): How music and effects ship with the game.
+- [ADR 0007 Painted pictures](../../adr/0007-painted-pictures.md): Where the portraits and photos come from. Read this before changing one.
 - [Console hooks](../testing/seeds/index.md): The `window.__g` object. Read this to drive the game from the console.
 
 ## Modules
@@ -21,13 +22,14 @@ Related documents:
 | `clove.js` | Clove: body, face, walking, reaching, holding |
 | `bakery.js` | The room, furniture, basic props and the cat |
 | `decor.js` | The details that make the room lived in: bunting, clock, utensils, fairy lights, rug, lamp glow |
-| `pictures.js` | Drawings and photos for walls, fridge and frames, painted on canvas |
+| `pictures.js` | What hangs on walls, fridge and frames: the painted sheets from `art/`, and labels and handwriting on canvas |
 | `secrets.js` | The easter eggs of each order: shape, states, close-up |
 | `bakes.js` | What the other orders need: cake, gingerbread house, cat loaf and their tools |
 | `flavours.js` | Everything the player can choose, with colours and little pictures |
 | `play.js` | The mini-game engine: pointer, card, choices, stars, the bot |
 | `orders.js` | The four orders: steps, flags, scripts, lines |
 | `town.js` | The town, the bike and the ride |
+| `stroll.js` | The street outside the bakery: walking, the parked bike, the paint pot |
 | `market.js` | The greengrocer, the basket and the grocery trip on foot |
 | `audio.js` | Playback of music and effects from `audio/` |
 | `game.js` | The main loop, camera, picking, speech, particles, the chalkboard menu |

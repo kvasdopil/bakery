@@ -8,7 +8,7 @@ Related documents:
 
 - [Orders](orders.md): What each order is about. Read this so an egg fits its order.
 - [Look](look.md): Drawing and colour rules. Read this before adding anything visible.
-- [Architecture](../project/architecture.md): `secrets.js` holds the eggs, `pictures.js` draws what hangs on the walls. Read this before moving code between them.
+- [Architecture](../project/architecture.md): `secrets.js` holds the eggs, `pictures.js` shows what hangs on the walls. Read this before moving code between them.
 
 ## Rules
 

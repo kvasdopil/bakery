@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Clove's morning batch</title>
-<meta name="claude:search" content="A small 3D point-and-click adventure set in a cel-shaded bakery. You walk Clove, a curly-haired baker with an orange bandana and a green apron, around the shop. Pick an order on the chalkboard: cinnamon rolls, a birthday cake for the cat, a gingerbread house or a cat-shaped loaf. Stirring, rolling, piping and pouring are small mouse games, and you choose the icing, glaze and toppings. Hair, apron and ties move with real physics. Similar to a cosy adventure game or toon-shaded three.js demo.">
+<meta name="claude:search" content="A small 3D point-and-click adventure in a cel-shaded bakery. You play Clove, a curly-haired baker with an orange bandana and a green apron. Pick an order on the chalkboard: cinnamon rolls, a birthday cake for the cat, a gingerbread house or a cat-shaped loaf. You stir, roll, pipe and pour with the mouse or a finger, and choose the icing, glaze and toppings. Her hair, apron and ties swing as she moves. Made with three.js.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gluten:wght@400..800&display=swap">
@@ -53,6 +53,7 @@ h1{margin:0;font-weight:800;font-size:clamp(46px,7.4vw,104px);line-height:.92;co
 .dot{position:fixed;left:-22px;top:-22px;width:44px;height:44px;pointer-events:none;display:grid;place-items:center;opacity:0;transition:opacity .25s}
 .dot::before{content:"";width:16px;height:16px;border-radius:50%;background:var(--cr);box-shadow:0 0 0 3px var(--br)}
 .tips .dot{opacity:1;pointer-events:auto}.dot.next,.dot:focus-visible{opacity:1}.dot.next::before{background:var(--or);animation:b 1.1s ease-in-out infinite alternate}
+#spots .dot{opacity:1;pointer-events:auto;z-index:6}#spots span{position:absolute;bottom:38px;left:50%;translate:-50% 0;padding:6px 14px 3px;border-radius:12px;background:var(--br);color:var(--cr);font-size:16px;white-space:nowrap;opacity:0;transition:opacity .15s;pointer-events:none}#spots :is(.on,:hover,:focus-visible) span{opacity:1}
 .dot.egg::before{width:11px;height:14px;border-radius:50% 50% 46% 46%/60% 60% 40% 40%;background:#ffd05a}
 #eggs{display:flex;gap:5px;margin:7px 0 0;padding:0}#eggs[hidden]{display:none}#eggs i{width:15px;height:18px}#eggs svg{display:block;width:100%;height:100%;fill:#f3dcb4;stroke:var(--br);stroke-width:2;stroke-linejoin:round;opacity:.45}#eggs .z{fill:none}#eggs .on svg{fill:#ffb52e;opacity:1}#eggs .on:nth-child(2n) svg{fill:#f4705a}#eggs .on:nth-child(3n) svg{fill:#7dbf9b}#eggs .new{animation:egg .7s cubic-bezier(.3,1.7,.5,1)}
 @keyframes egg{0%{transform:scale(0) rotate(-40deg)}60%{transform:scale(1.7) rotate(12deg)}}

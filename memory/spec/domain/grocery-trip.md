@@ -13,7 +13,7 @@ Related documents:
 
 ## Rules
 
-- It starts at the bakery door while the cake order has no shopping yet. Once the shopping is done, the door offers the free ride like everywhere else.
+- It starts at the bakery door while the cake order has no shopping yet. Once the shopping is done, the door leads to the [street and the bike](delivery-ride.md) like everywhere else.
 - **Catch the shopping** (`shop`): the grocer drops eggs, strawberries and candles from the loft. The pointer moves the basket. Anything missed is dropped again, so the list is always completed. A miss costs a little, a caught fish costs a little more.
 - **Sneak home** (`sneak`): hold to walk, let go when Loaf looks. Standing still, Clove acts innocent and hides the basket behind her back. Being caught costs the secret, not the trip.
 - Loaf only looks when he is close behind her, and always warns first with his ears and a question mark.
@@ -21,7 +21,7 @@ Related documents:
 
 ## The street
 
-- It is the town of the bike ride at 1.35 times its size, because on foot the camera is much closer to the doors. The bike, the round's pins, the stars and the map are hidden, and the ducks keep to the river.
+- It is the town of the bike ride at 1.35 times its size, because on foot the camera is much closer to the doors. The bike is parked at the bakery. The round's pins, the stars and the map are hidden, and the ducks keep to the river.
 - The greengrocer, "Pickle & Plum", also stands in the town during rides and is marked with a strawberry on the wall map.
 - The camera looks across the street from between the houses opposite. Its near plane cuts those houses away, and is computed from the camera's real distance, which grows on narrow screens.
 - The outdoor sound mix of the ride plays here too.

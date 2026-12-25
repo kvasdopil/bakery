@@ -13,6 +13,7 @@ import { bakes } from './bakes.js';
 import { ITEMS, orders } from './orders.js';
 import { games } from './play.js';
 import { sfx } from './audio.js';
+import { fetchArt } from './pictures.js';
 
 const $ = s => document.querySelector(s), { sin, cos, PI, abs, min, max } = Math, calm = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer: coarse)').matches;
 await Promise.race([document.fonts?.load?.('700 40px Gluten') ?? 0, new Promise(r => setTimeout(r, 1500))]).catch(() => { });
@@ -83,7 +84,7 @@ const fidgets = [async ok => {
 }, async ok => {
   C.mood = 'joy'; const t0 = T; for (const [n, s] of both) C.aim(n, () => { const k = sin((T - t0) * 2.3 + (s > 0 ? 0 : .5)); return rs(s * (.300 + .02 * k), 1.625 + .035 * k * s, -.015); }, [[.30, .93, -.10], [-.55, -.05, .84]], .92, { pole: [1, -.35, -.30] });
   await act(2.1, t => ({ sx: -.09, hp: -.14, sz: .05 * sin(t * 2.3), y: .012 }), .5); if (!ok()) return; C.free(); C.mood = 'smile';
-}, async () => { if (started) sfx.react('hum'); for (let i = 0; i < 3; i++) emote('note', headP().add(V(.28 + i * .06, .1 + i * .06, .1)), { d: 1.8 + i * .3, s: .11 }); await act(2.4, t => ({ hz: .05 * sin(t * 6.2), hr: .13 * sin(t * 3.1), sz: .06 * sin(t * 3.1), azL: .15 + .1 * sin(t * 6.2), azR: .15 - .1 * sin(t * 6.2), hy: -.012 * abs(sin(t * 6.2)) }), .4); }, async () => { await act(.95, t => ({ hw: .22 * sin(t * 13) * (1 - t) })); }];
+}, async ok => { if (started) sfx.react('hum'); C.mood = 'hum'; for (let i = 0; i < 3; i++) emote('note', headP().add(V(.28 + i * .06, .1 + i * .06, .1)), { d: 1.8 + i * .3, s: .11 }); await act(2.4, t => ({ hz: .05 * sin(t * 6.2), hr: .13 * sin(t * 3.1), sz: .06 * sin(t * 3.1), azL: .15 + .1 * sin(t * 6.2), azR: .15 - .1 * sin(t * 6.2), hy: -.012 * abs(sin(t * 6.2)) }), .4); if (ok()) C.mood = 'smile'; }, async () => { await act(.95, t => ({ hw: .22 * sin(t * 13) * (1 - t) })); }];
 
 let fk = 0, fid = false; const fidget = async k => { const me = ++fk; fid = true; try { await k(() => fk === me); } finally { if (fk === me) fid = false; } }, unfidget = () => { if (fid) { fk++; fid = false; C.act = null; C.free(); if (!busy) C.mood = 'smile'; } }; // idle gestures yield to any click
 /* reach out, do something at the moment of contact, come back */
@@ -107,8 +108,8 @@ const pins = v => { for (const o of [...W.pins, ...dashes]) o.visible = !!v; };
 const say = (t, o = {}) => {
   if (o.mood === 'think') sfx.react('think');
   if (o.mood === 'oh') sfx.react('surprise');
-  const b = $('#say'); b.hidden = false; b.dataset.full = t; b.querySelector('span').textContent = ''; bub = { t, n: 0, end: t.length / 34 + (o.t ?? 1.7), c: 0 }; $('#live').textContent = t; C.talk = t.length / 34; if (o.mood) C.mood = o.mood; lastTalk = T; return wait(t.length / 34 + (o.wait ?? .25)); }; let bub = null;
-async function bakeWatch() { sfx.ding(); F.tray = 'ready'; O.load().bake(1); for (let i = 0; i < 3; i++) emote('steam', V(1.2 + i * .14, 1.0, -1.45), { s: .22, a: .8, d: 2 }); if (!busy) say('That is the ding. My favourite ding.', { mood: 'joy' }).then(() => { C.mood = 'smile'; }); ui(); }
+  const b = $('#say'); b.hidden = false; b.dataset.full = t; b.querySelector('span').textContent = ''; bub = { t, n: 0, end: t.length / 34 + (o.t ?? 1.7), c: 0 }; $('#live').textContent = t; C.talk = t.length / 34; C.words = t; if (o.mood) C.mood = o.mood; lastTalk = T; return wait(t.length / 34 + (o.wait ?? .25)); }; let bub = null;
+async function bakeWatch() { sfx.ding(); F.tray = 'ready'; O.load().bake(1); for (let i = 0; i < 3; i++) emote('steam', V(1.2 + i * .14, 1.0, -1.45), { s: .22, a: .8, d: 2 }); if (!busy) say('There\'s my favourite ding.', { mood: 'joy' }).then(() => { C.mood = 'smile'; }); ui(); }
 
 const setVis = v => { for (const m of [...C.puff.meshes, ...C.curls.meshes, ...C.bow.meshes, ...C.ties.meshes, ...C.cloth.meshes]) m.visible = v; };
 async function lift(o, hw, y) { C.tg.lean = .25; for (const [n, s] of [['L', 1], ['R', -1]]) C.aim(n, o.position.clone().add(V(s * hw, .04, -.03)), 'in', .3); await wait(.42); sfx.pop(1); C.rest(); C.carry = { o, y, z: .37, hw, from: o.position.clone() }; C.free(); await wait(.35); }
@@ -129,7 +130,7 @@ async function go(at, look) { const r = route(...at), ok = await C.go(r); if (ok
 /* ---------- orders and hotspots ---------- */
 const pg = games({ cam, sfx, wait, touch, get vw() { return vw; }, get vh() { return vh; }, get F() { return F; } });   // the mini games
 let tw = 0; const H = {}, Q = orders({ cam, pg, G: pg, peek: (e, f) => peek(e, f), eggs: (n, m, fresh) => eggs(n, m, fresh), scene, key, fade: (v, d) => fade(v, d), cut: () => { CM.k = 0; }, get vw() { return vw; }, get vh() { return vh; }, C, W, sfx, tween, wait, bez, io, back, lin, puff, emote, stream, turn, face, act, cheer, hooray, twirl, wave, reach, pocket, say, shot: n => shot(n), go, route, lift, setDown, headP, hs, rs, ui: () => ui(), setVis, confetti, room, pins, board: r => board(r), switchTo: id => switchTo(id), finish: () => finish(), get F() { return F; }, get O() { return O; }, get T() { return T; }, get busy() { return busy; }, get bake() { return bake; }, set bake(v) { bake = v; } });
-const secret = Q.secrets, upTall = () => C.pos.z < -.4 && C.pos.x > -.7 && C.pos.x < 1.4; Q.base.clove = { name: () => 'Clove', quick: 1, box: () => [C.pos.x, 1.05 + (upTall() ? .45 : 0), C.pos.z, .5, upTall() ? 1.1 : 2.0, .4], async on() { if (busy || C.path.length) return; if (C.carry) { C.mood = 'oh'; await say('Careful! Precious cargo.', { mood: 'oh' }); C.mood = 'smile'; return; } busy = true; await twirl(); sfx.react('laugh'); const l = ['Wheee!', 'The apron does most of the work.', 'Again? Fine. Again.', 'Hair like this needs an audience.']; say(l[tw++ % l.length], { mood: 'joy' }).then(() => { if (!busy) C.mood = 'smile'; }); busy = false; } };
+const secret = Q.secrets, upTall = () => C.pos.z < -.4 && C.pos.x > -.7 && C.pos.x < 1.4; Q.base.clove = { name: () => 'Clove', quick: 1, box: () => [C.pos.x, 1.05 + (upTall() ? .45 : 0), C.pos.z, .5, upTall() ? 1.1 : 2.0, .4], async on() { if (busy || C.path.length) return; if (C.carry) { C.mood = 'oh'; await say('Careful! Precious cargo.', { mood: 'oh' }); C.mood = 'smile'; return; } busy = true; await twirl(); sfx.react('laugh'); const l = ['Wheee!', 'The apron does most of the work.', 'Again? Fine, one more.', 'Hair like this needs an audience.']; say(l[tw++ % l.length], { mood: 'joy' }).then(() => { if (!busy) C.mood = 'smile'; }); busy = false; } };
 function setOrder(id) { now = id; O = Q.list[id]; for (const h in Q.base) H[h] = Q.base[h].egg ? Q.base[h] : { ...Q.base[h], ...(O.H[h] || {}) }; $('#ticket h2').textContent = O.title; } setOrder('rolls'); F = NEW();
 const icons = {}, dish = {}; let photo; { // inventory and menu pictures are renders of the real props
   const s = new THREE.Scene(), l = new THREE.DirectionalLight(0xffffff, 1); l.position.set(-1, 1.6, 2); s.add(l); const c = new THREE.PerspectiveCamera(22, 1, .05, 5), snap = (o, h, el, ry, z = 3.3, cy = h * .5) => { s.add(o); o.visible = true; o.position.set(0, 0, 0); o.rotation.set(0, ry, 0); const d = h * z; c.position.set(0, cy + d * el, d); c.lookAt(0, cy, 0); R.render(s, c); s.remove(o); return R.domElement.toDataURL(); };
@@ -143,10 +144,10 @@ const chalk = part(new THREE.CylinderGeometry(.0075, .0085, .062, 12), { color: 
 async function finish() {
   const [a, b] = stars(), at = V(-.32, 2.35, -2.3); BEST[now] = !BEST[now] || a / b > BEST[now][0] / BEST[now][1] ? [a, b] : BEST[now]; photo(now, 1); shot('tick'); C.free(); C.act = null; const h = Q.base.board.at(); if (Math.hypot(C.pos.x - h[0], C.pos.z - h[1]) > .1) await C.go(route(...h)); C.look = W.tickAt(now); await face(at.x, at.z);
   let u = 0; C.mood = 'focus'; chalk.visible = true; const cp = C.aim('R', () => rs(-.235 + .15 * u, 1.735 + .20 * (u < .3 ? -u : u - .6), .33), [[-.05, .74, .67], [-.36, -.42, .83]], .5, { pinch: 1, fix: 1, pole: [1, -.6, -.2] }); await wait(.45); DONE.add(now); sfx.swish(2); await tween(.42, x => { u = x; W.drawBoard(now, O.board, DONE, x); }); drawBoard(); C.mood = 'joy'; for (let i = 0; i < 3; i++) { sfx.star(i); emote('star', W.tickAt(now).add(V((i - 1) * .14, .06 + (i % 2) * .08, .06)), { s: .17, d: 1.3 }); await wait(.13); } C.let('R', cp); await wait(.3); chalk.visible = false;
-  const all = DONE.size === Object.keys(Q.list).length; await board({ h: O.end[0], p: all ? `${O.end[1]} That is the whole board, baked.` : O.end[1], s: `★ ${a} of ${b} stars`, again: ['Bake again', now] });
+  const all = DONE.size === Object.keys(Q.list).length; await board({ h: O.end[0], p: all ? `${O.end[1]} That's the whole board baked.` : O.end[1], s: `★ ${a} of ${b} stars`, again: ['Bake again', now] });
 }
 // stand at the chalkboard until something is picked
-async function board(res) { shot('board'); C.look = V(-.32, 2.35, -2.3); C.mood = res ? 'joy' : 'think'; if (!res) await wait(.45); const id = await menu(res); shot(); C.look = null; C.mood = 'smile'; if (id === 'ride') return id; if (id) await switchTo(id); else await say(F.done ? 'No rush. The oven is warm.' : 'Right. Back to it.', { mood: 'soft' }); if (C.mood === 'soft') C.mood = 'smile'; }
+async function board(res) { shot('board'); C.look = V(-.32, 2.35, -2.3); C.mood = res ? 'joy' : 'think'; if (!res) await wait(.45); const id = await menu(res); shot(); C.look = null; C.mood = 'smile'; if (id === 'ride') return id; if (id) await switchTo(id); else await say(F.done ? 'No rush, the oven\'s warm.' : 'Right, back to it.', { mood: 'soft' }); if (C.mood === 'soft') C.mood = 'smile'; }
 
 /* the chalkboard menu */
 let closeMenu = null; const tally = id => { const o = Q.list[id], f = id === now ? F : SAVED[id]; if (!f) return DONE.has(id) ? 'Baked' : ''; if (f.done) return 'Baked'; const k = F; F = f; const n = o.steps.filter(s => s[1]()).length; F = k; return n ? `${n} of ${o.steps.length} done` : id === now ? 'On the ticket' : DONE.has(id) ? 'Baked' : ''; };
@@ -160,11 +161,11 @@ const fade = (v, d) => { const a = grade.uniforms.uFade.value; return tween(d, x
 async function lay(id, fresh) { // fade, clear the room, set out an order (as it was left, unless it is finished)
   runId++; C.stop(); hold = null; setHov(null); hint(null); sfx.whoosh(); await fade(1, .35); if (id !== now) SAVED[now] = F; setOrder(id); F = !fresh && SAVED[id] && !SAVED[id].done ? SAVED[id] : NEW(); const kept = F === SAVED[id]; delete SAVED[id]; cm.visible = false; C.place(-1.05, .55, .5); C.puff.init = C.cloth.init = false; sync(); W.close = F.cur; W.snowK = 0; shot(); $('#ticket').classList.remove('new'); void $('#ticket').offsetWidth; $('#ticket').classList.add('new'); await fade(0, .45); return kept;
 }
-async function switchTo(id) { const kept = await lay(id); C.mood = 'joy'; if (!kept) wave(); await say(kept ? 'Where were we? Right.' : O.intro, { mood: 'joy' }); C.mood = 'smile'; }
+async function switchTo(id) { const kept = await lay(id); C.mood = 'joy'; if (!kept) wave(); await say(kept ? 'Now, where were we?' : O.intro, { mood: 'joy' }); C.mood = 'smile'; }
 
 async function use(id, item) {
   const h = H[id]; if (!h) return; idle = 0; if (id !== 'lampA' && id !== 'lampB') unfidget(); if (h.quick) return h.on(); if (busy) return; const me = ++runId; hint(null); if (item && !(h.want || []).includes(item)) { sfx.no(); C.mood = 'think'; hold = null; ui(); return say(ITEMS[item].no, { mood: 'think' }); }
-  hold = null; ui(); const l = h.look(); const ok = await go(h.at(), [l.x, l.z]); if (!ok || me !== runId || busy) return; busy = true; C.mood = 'smile'; try { if (C.carry && h.hands?.()) await say('Hands full. This goes first.', { mood: 'think' }); else await h.on(); } catch (e) { console.error(e); } busy = false; idle = 0; ui(); if (C.mood === 'think' || C.mood === 'soft') setTimeout(() => { if (!busy) C.mood = 'smile'; }, 900);
+  hold = null; ui(); const l = h.look(); const ok = await go(h.at(), [l.x, l.z]); if (!ok || me !== runId || busy) return; busy = true; C.mood = 'smile'; try { if (C.carry && h.hands?.()) await say('My hands are full. This goes first.', { mood: 'think' }); else await h.on(); } catch (e) { console.error(e); } busy = false; idle = 0; ui(); if (C.mood === 'think' || C.mood === 'soft') setTimeout(() => { if (!busy) C.mood = 'smile'; }, 900);
 }
 
 /* ---------- camera ---------- */
@@ -197,11 +198,11 @@ const cv = R.domElement, xy = e => { const r = cv.getBoundingClientRect(); retur
 cv.addEventListener('pointermove', e => { const [x, y] = xy(e); mouse.x = x / vw * 2 - 1; mouse.y = y / vh * 2 - 1; mouse.in = true; mouse.fine = e.pointerType !== 'touch'; mouse.cx = x; mouse.cy = y; $('#cur').style.transform = `translate(${e.clientX + 12}px,${e.clientY + 10}px)`; if (CU) { R.domElement.style.cursor = CU.on(x, y) ? 'pointer' : 'zoom-out'; return; } if (started && e.pointerType !== 'touch') setHov(pick(x, y)); }); cv.addEventListener('pointerleave', () => { mouse.in = false; setHov(null); });
 cv.addEventListener('pointerdown', e => { if (!started) return; const [x, y] = xy(e); if (CU) { if ($('#peek').hidden) return; const p = CU.on(x, y); return p ? CU.hit(p) : CU.done(); } const id = pick(x, y); idle = 0; if (id) { if (e.pointerType === 'touch') { setHov(id); setTimeout(() => setHov(null), 700); } return use(id, hold); } if (hold) { hold = null; ui(); return; } if (busy) return; unfidget(); const g = ground(); if (!g) return; const x2 = clamp(g[0], BX[0], BX[1]), z2 = clamp(g[1], BZ[0], BZ[1]); runId++; hint(null); const r = route(x2, z2), q = r.at(-1); ring.position.set(q[0], .012, q[1]); tween(.55, t => { ring.scale.setScalar(.5 + t * 1.2); ring.material.opacity = 1 - t; }); C.mood = 'smile'; C.look = null; C.free(); C.go(r); });
 cv.addEventListener('wheel', e => { if (!started) return; e.preventDefault(); zoom = clamp(zoom + e.deltaY * .0007, .52, 1.06); }, { passive: false });
-$('#go').onclick = () => {
+$('#go').onclick = () => { fetchArt();
   document.removeEventListener('click', unlockMenu);
   document.removeEventListener('keydown', unlockMenu);
   sfx.start(); started = true; unfidget(); document.body.classList.add('play'); busy = true; (async () => { await wait(.5); C.mood = 'joy'; wave(); sfx.react('greeting'); await say(O.intro); C.mood = 'smile'; busy = false; ui(); })(); };
-const again = async () => { if (busy) return; busy = true; await lay(now, 1); busy = false; ui(); C.mood = 'joy'; await say('From the top. I love the top.', { mood: 'joy' }); if (!busy) C.mood = 'smile'; }; $('#reset').onclick = again;
+const again = async () => { if (busy) return; busy = true; await lay(now, 1); busy = false; ui(); C.mood = 'joy'; await say('From the top, then. That\'s my favourite part.', { mood: 'joy' }); if (!busy) C.mood = 'smile'; }; $('#reset').onclick = again;
 function showSound() {
   const button = $('#snd'), enabled = sfx.audible;
   button.setAttribute('aria-pressed', enabled);

@@ -61,6 +61,58 @@ const ringR = (th, y) => { let r = .4; for (let i = 0; i < 60; i++) { const d = 
 
 /* ---------- face, painted like the original flat drawing ---------- */
 const FS = .42;
+/* Mouth shapes. w: how wide, c: corners up (or down), o: how far open, r: round instead of a D, s: one corner higher than the other, x: off to one side,
+   t: top teeth, b: bottom teeth, g: tongue inside, l: tip of the tongue out, k: puckered lips, v: wobbly, d: dimples */
+const MK = [...'wcorsxtbglkvd'], mouth = o => MK.map(k => o[k] ?? 0), MOUTH = {
+  smile: { w: .98, c: 1.05, o: .60, t: 1, g: 1 }, soft: { w: .62, c: .85, d: .5 }, grin: { w: 1.02, c: 1.25, d: 1 }, smirk: { w: .66, c: .5, s: 1.1, x: .5, d: 1 },
+  beam: { w: 1.06, c: 1, o: 1, t: 1, g: 1 }, laugh: { w: .86, c: .75, o: 1.12, r: .35, t: .9, g: 1.15 }, cheese: { w: 1.04, c: 1.1, o: .44, t: 1, b: 1, d: .6 },
+  purse: { w: .27, c: -.35, x: .75, k: .75 }, hmm: { w: .58, c: -.25, s: -1.2, x: -.45 }, press: { w: .46, c: .05 }, lick: { w: .66, c: .6, s: .5, l: 1, d: .4 },
+  oh: { w: .46, o: .72, r: 1, g: .55 }, gasp: { w: .62, c: -.1, o: 1.05, r: .85, t: .5, g: .75 }, oo: { w: .21, o: .24, r: 1, k: 1 },
+  wince: { w: .92, c: -.85, o: .44, r: .1, t: 1, b: 1 }, wobble: { w: .74, c: -.55, v: 1 }, frown: { w: .56, c: -1.1 }, pout: { w: .36, c: -.5, k: 1 },
+  // while she talks
+  aa: { w: .72, c: .35, o: .80, r: .35, t: .8, g: .9 }, ee: { w: .96, c: .65, o: .32, t: 1 }, ow: { w: .44, o: .60, r: 1, g: .4 }, ll: { w: .66, c: .4, o: .42, r: .2, t: .7, g: 1.3 }, ff: { w: .62, c: .15, o: .16, t: 1 }, mm: { w: .56, c: .4 }
+}; for (const k in MOUTH) MOUTH[k] = mouth(MOUTH[k]);
+/* What each mood does to her face. m: mouths she drifts between, the first f of them to start with; lid: how far the eyelids hang, wide: eyes wide, happy: eyes shut with joy now and then */
+const MOOD = {
+  smile: { m: ['smile', 'soft', 'grin', 'smirk', 'soft'] }, soft: { m: ['soft', 'smirk', 'grin'], lid: .08 },
+  joy: { m: ['beam', 'laugh', 'cheese', 'grin'], f: 3, happy: 1, brow: .8, blush: 1 }, think: { m: ['purse', 'hmm', 'press'], f: 2, browA: 1.4, tilt: -.3, gx: .9, gy: .9 },
+  oh: { m: ['oh', 'gasp'], f: 2, brow: 1.3, wide: 1 }, focus: { m: ['lick', 'press', 'smirk'], f: 2, tilt: .55, brow: -.35, lid: .16 }, oops: { m: ['wince', 'wobble', 'frown', 'pout'], f: 3, tilt: -.9, brow: .5 },
+  hum: { m: ['oo', 'soft'], brow: .5, lid: .22 }, taste: { m: ['lick', 'grin'], brow: .5, lid: .1 }
+};
+// the mouth for the next few letters of what she is saying
+const speak = (t, last) => { t = t.toLowerCase(); if (/[mbp.,!?]/.test(t) && last !== 'mm') return 'mm'; if (/[fv]/.test(t) && last !== 'ff') return 'ff'; const v = { a: 'aa', i: 'ee', e: 'ee', y: 'ee', o: 'ow', u: 'oo', w: 'oo' }[(t.match(/[aeiouwy]/) || [])[0]] || 'll'; return v === last ? 'll' : v; };
+function paintMouth(x, e) {
+  const [W, c, o, r, s, dx, t, b, g, l, k, v, d] = MK.map(n => e['m' + n]), w = .050 * W, y0 = -.1015, h = .056 * o, N = 26, ink = '#54190f';
+  const B = q => y0 + .012 * c + .009 * s * q - .0155 * c * (1 - q * q) + .0062 * v * sin(q * 7.6) * (1 - q * q), T = q => B(q) + h * .42 * r * sqrt(1 - q * q), D = q => B(q) - h * (1 - .42 * r) * sqrt(1 - abs(q) ** lerp(2.6, 2, r)), mid = q => (T(q) + D(q)) / 2;
+  const run = (f, a = -1, z = 1, first = 1) => { for (let i = 0; i <= N; i++) { const q = lerp(a, z, .5 - .5 * cos(PI * i / N)); i || !first ? P.lineTo(w * q, f(q)) : P.moveTo(w * q, f(q)); } }; let P = x;
+  x.save(); x.translate(.004 + dx * .017, 0);
+  const low = 1 - sstep(.10, .5, o); if (low > .05 && l < .5) { const q = D(0) - .0125 - .004 * k; x.strokeStyle = C.skinS; x.lineWidth = .0048 * low; x.beginPath(); x.moveTo(-.011, q + .002); x.quadraticCurveTo(0, q - .003, .011, q + .002); x.stroke(); }     // the shadow under the lower lip
+  const m = P = new Path2D(); run(T); run(D, 1, -1, 0); m.closePath();
+  if (k > .04) { x.strokeStyle = '#c4562f'; x.lineWidth = .006 + .0135 * k; x.stroke(m); }
+  if (h > .002) {
+    x.fillStyle = ink; x.fill(m); x.save(); x.clip(m);
+    if (g > .03) { x.fillStyle = '#d2543a'; x.beginPath(); x.ellipse(.003, D(0), w * .64, h * .42 * g, 0, 0, 7); x.fill(); }
+    x.fillStyle = '#fffaf0'; P = x;
+    if (t > .04) { x.beginPath(); run(q => T(q) + .01); run(q => T(q) - t * lerp(min(.0175, h * .48) * (.72 + .28 * (1 - q * q)), (T(q) - D(q)) / 2 + .0006, b), 1, -1, 0); x.closePath(); x.fill(); }
+    if (b > .04) { x.beginPath(); run(q => D(q) - .01); run(q => D(q) + b * ((T(q) - D(q)) / 2 + .0006), 1, -1, 0); x.closePath(); x.fill(); x.strokeStyle = '#c08e78'; x.lineWidth = .0032 * b; x.beginPath(); run(mid); x.stroke(); x.lineWidth = .0024 * b; x.beginPath(); for (const q of [-.68, -.34, 0, .34, .68]) { x.moveTo(w * q, T(q)); x.lineTo(w * q, D(q)); } x.stroke(); }
+    x.restore();
+  }
+  if (l > .05) { const a = w * .42, q = B(.42) + .001; x.beginPath(); x.moveTo(a - .0145, q); x.bezierCurveTo(a - .016, q - .031 * l, a + .016, q - .032 * l, a + .0145, q + .001); x.closePath(); x.fillStyle = '#ee7a5c'; x.fill(); x.strokeStyle = ink; x.lineWidth = .0052; x.stroke(); x.strokeStyle = '#b8452c'; x.lineWidth = .003; x.beginPath(); x.moveTo(a, q - .004); x.lineTo(a, q - .013 * l); x.stroke(); }
+  x.strokeStyle = ink; x.lineWidth = lerp(.0084, .0063, sstep(0, .25, o)); x.stroke(m);
+  x.lineWidth = .0062; for (const a of [-1, 1]) { const z = d * clamp(1 + a * s); if (z > .08) { const p = a * (w + .0045), q = B(a); x.beginPath(); x.moveTo(p - a * .003, q + .0085 * z); x.quadraticCurveTo(p + a * .0045, q, p - a * .002, q - .0075 * z); x.stroke(); } }
+  x.restore();
+}
+function paintEye(x, e, s) {
+  const h = e.happy, L = clamp(max(e.lid, s < 0 ? e.blinkR : e.blinkL, h)), wd = e.wide, a = lerp(-.005, -.008, h), J = lerp(L ** 2.4, L, h), I = sqrt(L), P = [-s * lerp(.018, .024, L), lerp(.0195, a, L)], Q = [s * lerp(.004, 0, L), lerp(.038 + .003 * wd, lerp(-.020, .029, h), J)], R = [s * lerp(.024, .0245, L), lerp(.017, a, lerp(I, L, h))];
+  x.save(); x.translate(s * .066, -.004);
+  if (L < .97) {
+    const u = (o, sq, c) => lerp(lerp(o, sq, e.squint), c, h); x.save(); x.beginPath(); x.moveTo(-s * .05, P[1]); x.lineTo(...P); x.quadraticCurveTo(...Q, ...R); x.lineTo(s * .05, R[1]); x.lineTo(s * .05, -.05); x.lineTo(s * .03, u(-.05, -.029, R[1])); x.quadraticCurveTo(0, u(-.05, -.013, Q[1]), -s * .03, u(-.05, -.029, P[1])); x.lineTo(-s * .05, -.05); x.closePath(); x.clip();
+    x.rotate(-s * .10); x.translate(e.gx * .008, e.gy * .007); x.scale(1 + .05 * wd, 1 + .10 * wd); x.fillStyle = C.dark; x.beginPath(); x.ellipse(0, 0, .0192, .0305, 0, 0, 7); x.fill();
+    x.fillStyle = '#7a3f22'; x.beginPath(); x.ellipse(0, -.013, .0125, .011, 0, 0, 7); x.fill();
+    x.fillStyle = '#fff6e6'; x.beginPath(); x.ellipse(.0068, .0125, .0066, .0082, 0, 0, 7); x.fill(); x.beginPath(); x.arc(-.007, -.012, .003, 0, 7); x.fill(); x.restore();
+  }
+  x.strokeStyle = C.dark; x.lineWidth = lerp(.0075, lerp(.0092, .0105, h), L); x.beginPath(); x.moveTo(...P); x.quadraticCurveTo(...Q, ...R); x.lineTo(lerp(s * .0315, R[0], h), lerp(lerp(.0225, -.001, I), R[1], h)); x.stroke(); x.restore();
+}
 function paintFace(x, e) {
   const k = 1024 / FS; x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = C.skin; x.fillRect(0, 0, 1024, 1024); x.setTransform(k, 0, 0, -k, 512, 512); x.lineCap = x.lineJoin = 'round';
   for (const s of [-1, 1]) {                                                     // blush and freckles
@@ -68,30 +120,11 @@ function paintFace(x, e) {
     x.fillStyle = '#cf6636'; for (const [a, b] of [[.082, -.047], [.099, -.055], [.113, -.044]]) { x.beginPath(); x.arc(s * a, b, .0027, 0, 7); x.fill(); }
   }
   for (const s of [-1, 1]) {
-    const ex = s * .066, ey = -.004; x.save(); x.translate(ex, ey);
-    const op = 1 - (s < 0 ? e.blinkR : e.blinkL);
-    if (e.happy > .5) { x.strokeStyle = C.dark; x.lineWidth = .0105; x.beginPath(); x.moveTo(-.024, -.007); x.quadraticCurveTo(0, .026, .024, -.007); x.stroke(); }
-    else if (op < .16) { x.strokeStyle = C.dark; x.lineWidth = .009; x.beginPath(); x.moveTo(-.023, -.004); x.quadraticCurveTo(0, -.016, .023, -.004); x.stroke(); x.beginPath(); x.moveTo(s * .021, -.006); x.lineTo(s * .029, -.002); x.stroke(); }
-    else {
-      x.save(); x.rotate(-s * .10); x.translate(e.gx * .008, e.gy * .007); x.fillStyle = C.dark; x.beginPath(); x.ellipse(0, 0, .0192, .0305 * op, 0, 0, 7); x.fill();
-      x.fillStyle = '#7a3f22'; x.beginPath(); x.ellipse(0, -.013 * op, .0125, .011 * op, 0, 0, 7); x.fill();
-      x.fillStyle = '#fff6e6'; x.beginPath(); x.ellipse(.0068, .0125 * op, .0066, .0082 * op, 0, 0, 7); x.fill(); x.beginPath(); x.arc(-.007, -.012 * op, .003, 0, 7); x.fill(); x.restore();
-      x.strokeStyle = C.dark; x.lineWidth = .0075; x.beginPath(); x.moveTo(-s * .017, .020 * op); x.quadraticCurveTo(s * .004, .038 * op, s * .023, .017 * op); x.lineTo(s * .031, .0225 * op); x.stroke();
-    }
-    x.restore();
+    paintEye(x, e, s);
     x.save(); x.translate(s * .068, .056 + e.brow * .012 + (s > 0 ? e.browA : 0) * .010); x.rotate(-s * (.10 + e.tilt * .35)); x.fillStyle = C.hairS; x.beginPath(); x.moveTo(-s * .031, -.006); x.quadraticCurveTo(-s * .004, .020, s * .034, -.003); x.quadraticCurveTo(-s * .002, .0055, -s * .026, -.0115); x.quadraticCurveTo(-s * .034, -.013, -s * .031, -.006); x.fill(); x.restore();
   }
   x.strokeStyle = C.skinS; x.lineWidth = .0052; x.beginPath(); x.moveTo(-.012, -.0645); x.quadraticCurveTo(.004, -.0735, .017, -.061); x.stroke();     // under the nose
-  const o = e.o, w = (.043 + .007 * e.smile) * (1 - .52 * o), y = -.100 - .004 * o, c = .013 * e.smile * (1 - o), d = .004 + .050 * e.open;
-  x.save(); x.translate(.005, 0);
-  if (e.open < .08) { x.strokeStyle = '#5a2114'; x.lineWidth = .0078; x.beginPath(); x.moveTo(-w * .8, y + c * .8); x.quadraticCurveTo(0, y - .016 * e.smile - .001, w * .8, y + c * .8); x.stroke(); }
-  else {
-    const m = new Path2D(), dip = y - .011 * e.smile + .014 * o; m.moveTo(-w, y + c); m.quadraticCurveTo(0, dip, w, y + c); m.bezierCurveTo(w * .95, y - d * .8, w * .55, y - d - .004, 0, y - d - .004); m.bezierCurveTo(-w * .55, y - d - .004, -w * .95, y - d * .8, -w, y + c); m.closePath();
-    x.fillStyle = '#54190f'; x.fill(m); x.save(); x.clip(m); x.fillStyle = '#c4472e'; x.beginPath(); x.ellipse(.004, y - d - .004, w * .62, d * .45, 0, 0, 7); x.fill();
-    if (o < .6) { x.fillStyle = '#fffaf0'; const q = min(.017, d * .5); x.beginPath(); x.moveTo(-w * .9, y + c + .02); x.lineTo(w * .9, y + c + .02); x.lineTo(w * .86, y + c * .35 - q * .3); x.quadraticCurveTo(0, dip - q * 1.55, -w * .86, y + c * .35 - q * .3); x.closePath(); x.fill(); } x.restore();
-    x.strokeStyle = '#54190f'; x.lineWidth = .0062; x.stroke(m);
-  }
-  x.restore();
+  paintMouth(x, e);
   if (e.flour) { x.fillStyle = '#fff3e0'; for (const [a, b, r] of [[-.112, -.038, .017], [-.096, -.049, .012], [-.124, -.057, .009], [.030, .012, .007], [.118, -.082, .0075]]) { x.beginPath(); x.ellipse(a, b, r * 1.15, r * .8, .5, 0, 7); x.fill(); } }
 }
 
@@ -134,7 +167,7 @@ export class Clove {
   constructor(scene) {
     this.scene = scene; this.root = new THREE.Group(); scene.add(this.root); this.t = 0; this.pos = V(); this.yaw = 0; this.tyaw = 0; this.spin = 0; this.speed = 0; this.phase = 0; this.walk = 0; this.turn = 0;
     this.path = []; this.crouch = 0; this.lean = 0; this.tip = 0; this.tg = { crouch: 0, lean: 0, tip: 0 }; this.held = []; this.carry = null; this.cw = 0; this.look = null; this.ly = 0; this.lp = 0; this.talk = 0; this.mood = 'smile'; this.hop = 0; this.sway = V(); this.vel = V(); this.pv = V();
-    this.face = { blinkL: 0, blinkR: 0, gx: 0, gy: 0, brow: 0, browA: 0, tilt: 0, open: .5, smile: 1, o: 0, happy: 0, blush: 0, flour: 0 }; this.nextBlink = 1.5; this.act = null; this.hand = { L: { w: 0, tw: 0, p: null, q: oriQ('down', 1), f: 0, a: FL.map(() => [.3, .4]), th: 0, to: 0, yw: 0 }, R: { w: 0, tw: 0, p: null, q: oriQ('down', -1), f: 0, a: FL.map(() => [.3, .4]), th: 0, to: 0, yw: 0 } }; this.onStep = null;
+    this.face = { blinkL: 0, blinkR: 0, lid: 0, wide: 0, squint: 0, gx: 0, gy: 0, brow: 0, browA: 0, tilt: 0, happy: 0, blush: 0, flour: 0 }; MK.forEach((k, i) => this.face['m' + k] = MOUTH.smile[i]); this.lips = 'smile'; this.words = ''; this.nextBlink = 1.5; this.bt = 1; this.act = null; this.hand = { L: { w: 0, tw: 0, p: null, q: oriQ('down', 1), f: 0, a: FL.map(() => [.3, .4]), th: 0, to: 0, yw: 0 }, R: { w: 0, tw: 0, p: null, q: oriQ('down', -1), f: 0, a: FL.map(() => [.3, .4]), th: 0, to: 0, yw: 0 } }; this.onStep = null;
     this.yawV = 0; this.al = 0; this.re = { m: 0, d: V(), dir: V(0, 0, 1) }; this.fp = { L: { ox: 0, oz: 0, oy: 0 }, R: { ox: 0, oz: 0, oy: 0 } }; this.off = V(); this.len = 0; this.dist = 0; this.line = []; this.hem = { L: { a: V(), v: V() }, R: { a: V(), v: V() } };
     this.blobs = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.MultiplyBlending, premultipliedAlpha: true, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec2 v; void main(){ v=position.xz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; uniform float k; void main(){ float d=clamp(1.-length(v),0.,1.); float a=smoothstep(0.,.75,d)*k; gl_FragColor=vec4(mix(vec3(1.),vec3(.42,.22,.20),a),1.); }' })); m.renderOrder = 1; this.root.parent.add(m); return m; });
     this.rig(); this.body(); this.head(); this.aH = new Anchor(this.hc); this.aB = new Anchor(this.b.hips); this.ride = new Ride(.70, .36); this.hride = new Ride(.70, .60); this.hp = V(); this.rp = V(); this.ry = 0; this.hair(); this.apron(); this.frames = { hips: [this.b.hips, V(0, .80, 0)], chest: [this.b.chest, V(0, 1.06, 0)], head: [this.hc, V()] };
@@ -170,7 +203,7 @@ export class Clove {
     }
     for (const [n, s] of [['L', 1], ['R', -1]]) {
       const hand = (x, y, z) => { y += .437; let d = rbox(x, y, z, 0, -.054, 0, PH, .046, .0465, .019); d = smin(d, ell(x, y, z, -s * .009, -.040, .030, .019, .034, .022), .016); return smin(d, ell(x, y, z, -s * .009, -.048, -.026, .016, .036, .020), .014); };
-      const arm = (x, y, z) => { let d = smin(cap(x, y, z, [0, -.128, 0], [0, -.232, 0], .051, .050), cap(x, y, z, [0, -.232, 0], [0, -.43, 0], .050, .033), .03); d = smin(d, ell(x, y, z, 0, -.285, -.002, .053, .078, .053), .03); return smin(d, hand(x, y, z), .024); };
+      const arm = (x, y, z) => { const k = sstep(-.28, -.42, y), u = x * (1 + .12 * k), v = z / (1 + .10 * k); let d = smin(cap(u, y, v, [0, -.128, 0], [0, -.232, 0], .049, .045), cap(u, y, v, [0, -.232, 0], [0, -.405, 0], .045, .0245), .03); d = smin(d, cap(u, y, v, [0, -.405, 0], [0, -.45, 0], .0245, .0245), .008); d = smin(d, ell(x, y, z, 0, -.280, -.002, .046, .070, .046), .03); return smin(d, hand(x, y, z), .018); };
       const g = sdfGeo(arm, [-.075, -.555, -.075], [.075, .01, .075], .0056, { w: (x, y) => { const e = sstep(-.195, -.27, y), t = sstep(-.285, -.365, y), h = sstep(-.405, -.470, y); return [[i('ua' + n), 1 - e], [i('fa' + n), e * (1 - t)], [i('tw' + n), t * (1 - h)], [i('ha' + n), h]]; } });
       const M = new THREE.Matrix4().makeRotationZ(s * AA).setPosition(s * SH, SY, 0), wear = q => { q.applyMatrix4(M); return q; }; this.skin(wear(g), { color: C.skin, shade: C.skinS, rim });
       const tip = (t, r0, r1) => { const r = lerp(r0, r1, t); return t > .80 ? r * sqrt(max(0, 1 - ((t - .80) / .20) ** 2) * .96 + .04) : r; }, side = new THREE.Color('#cf6d3e'), base = new THREE.Color(C.skin), crease = [side.r / base.r, side.g / base.g, side.b / base.b], dig = [];
@@ -393,12 +426,18 @@ export class Clove {
     const set = (b, D) => { const Y = D.clone().negate(), Z = V().crossVectors(x, Y).normalize(), X = V().crossVectors(Y, Z); this.setWorldQ(b, new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z))); }; set(u, k); set(l, m);
   }
   express(dt) {
-    const f = this.face, t = this.t, M = { smile: { smile: 1, open: .5 }, soft: { smile: .8, open: 0 }, joy: { smile: 1, open: .95, happy: 1, brow: .8, blush: 1 }, think: { smile: .25, open: 0, browA: 1.4, tilt: -.3, gx: .9, gy: .9 }, oh: { smile: .2, open: .62, o: 1, brow: 1.3 }, focus: { smile: .55, open: 0, tilt: .55, brow: -.35 }, oops: { smile: -.6, open: 0, tilt: -.9, brow: .5 } }[this.mood] || {};
-    const k = 14; for (const n of ['smile', 'brow', 'browA', 'tilt', 'o', 'blush']) f[n] = damp(f[n], M[n] ?? 0, k, dt); f.happy = M.happy ?? 0;
-    let op = M.open ?? 0; if (this.talk > 0) { this.talk -= dt; op = .14 + .62 * abs(sin(t * 10.5) * sin(t * 6.3 + 1)); f.o = damp(f.o, sin(t * 4.1) > .45 ? .75 : 0, 16, dt); } f.open = damp(f.open, op, 22, dt);
-    this.nextBlink -= dt; if (this.nextBlink < 0) { this.bt = .17; this.nextBlink = 1.6 + Math.random() * 3.4; } this.bt = max(0, (this.bt || 0) - dt); const bl = this.bt > 0 ? sin(PI * (this.bt / .17)) : 0; f.blinkL = f.blinkR = clamp(bl * 1.25);
+    const f = this.face, fresh = this.mood !== this.felt, M = MOOD[this.mood] || MOOD.smile, turn = first => { const l = (first ? M.m.slice(0, M.f || 1) : M.m).filter(m => m !== this.lips); if (l.length) this.lips = l[Math.random() * l.length | 0]; this.lipT = 2.4 + Math.random() * 2.6; };
+    if (fresh) { this.felt = this.mood; this.beamT = 0; turn(1); if (this.bt > .6) this.nextBlink = min(this.nextBlink, .12); }
+    for (const n of ['brow', 'browA', 'tilt', 'blush', 'lid', 'wide']) f[n] = damp(f[n], M[n] ?? 0, 14, dt);
+    // the mouth: shaped by the letters while she talks, and by her mood the rest of the time
+    let to = MOUTH[this.lips], speed = 13; if (this.talk > 0) { this.talk -= dt; this.sayT = (this.sayT || 0) - dt; if (this.sayT <= 0 || !this.vis) { this.sayT = .125; const at = this.words.length - this.talk * 34; this.vis = speak(at >= 0 && this.words ? this.words.slice(at, at + 4) : 'laoa'[Math.random() * 4 | 0], this.vis); } to = MOUTH[this.vis]; speed = 24; if (this.talk <= 0) { this.words = ''; this.vis = ''; turn(1); } } else if ((this.lipT -= dt) < 0) turn();
+    const feel = MOUTH[M.m[0]][1], talks = speed > 20; MK.forEach((n, i) => { f['m' + n] = damp(f['m' + n], to[i] + (talks && n === 'c' ? .45 * (feel - .4) : 0), speed, dt); });
+    // laughing eyes close for a moment and open again, so she blinks when she is happy too
+    this.beamT = (this.beamT || 0) + dt; const shut = M.happy && this.beamT % 4.4 < 1.5; f.happy = damp(f.happy, shut ? 1 : 0, 18, dt); f.squint = damp(f.squint, M.happy ? 1 : 0, 10, dt);
+    // a blink: down fast, shut for a moment, up more slowly
+    this.nextBlink -= dt; this.bt += dt; if (this.nextBlink < 0) { this.bt = 0; this.nextBlink = Math.random() < .2 ? .42 : 1.9 + Math.random() * 2.7; } const q = this.bt; f.blinkL = f.blinkR = q < .08 ? sstep(0, .08, q) : q < .14 ? 1 : 1 - sstep(.14, .32, q);
     this.sacT = (this.sacT ?? 1) - dt; if (this.sacT < 0) { this.sacT = .7 + Math.random() * 2.2; const z = this.look || this.speed > .1 ? .08 : .34; this.sx = Math.random() < .35 ? 0 : (Math.random() - .5) * 2 * z; this.sy = (Math.random() - .5) * z; }
     f.gx = damp(f.gx, clamp((M.gx ?? 0) + this.ly * .9 + (this.sx || 0), -1, 1), 16, dt); f.gy = damp(f.gy, clamp((M.gy ?? 0) - this.lp * 1.2 + (this.sy || 0), -1, 1), 16, dt);
-    const key = Object.values(f).map(v => (v * 24 | 0)).join(); if (key !== this.fkey) { this.fkey = key; paintFace(this.ftex.ctx, f); this.ftex.needsUpdate = true; }
+    const key = Object.values(f).map(v => Math.round(v * 32)).join(); if (key !== this.fkey) { this.fkey = key; paintFace(this.ftex.ctx, f); this.ftex.needsUpdate = true; }
   }
 }

@@ -5,6 +5,7 @@ import { V, clamp, lerp, damp, sstep, rng, smin, smax, sph, ell, cap, sdfGeo, sw
 import { toon, ink } from './toon.js';
 import { paint } from './flavours.js';
 import { K as FOOT, errand, grocery, shopSign } from './market.js';
+import { stroll, paintPot, BIKE } from './stroll.js';
 
 const { sin, cos, PI, abs, min, max, hypot, atan2, sqrt } = Math, OZ = 100, Q = PI / 2;   // the town stands 100 m behind the bakery, out of sight
 const wrap = a => atan2(sin(a), cos(a));
@@ -109,7 +110,8 @@ function bike() {
   G.w1 = wheel(); G.w1.position.set(0, .31, -.42); G.w2 = wheel(); G.w2.position.set(0, .31, .14); G.add(G.w1); F.add(G.w2); G.add(F);
   const c = G.crank = new THREE.Group(), cb = new Batch(); cb.add(cyl(.085, .085, .012, 18), '#fff1da', [.045, 0, 0], [0, 0, Q]).add(b1(.014, .13, .022, .005), '#d9c6a6', [.075, .06, 0]).add(b1(.014, .13, .022, .005), '#d9c6a6', [-.075, -.06, 0]); c.add(cb.build()); G.ped = [1, -1].map(s => { const p = part(b1(.085, .022, .075, .008), { color: '#4a342b' }); p.position.set(s * .115, s * .12, 0); c.add(p); return p; }); c.position.set(0, .33, .12); G.add(c);
   G.boxes = [0, 1, 2, 3].map(i => { const q = new Batch(), k = '#eeb27a'; q.add(b1(.29, .125, .225, .016), k, [0, .0625, 0]).add(b1(.295, .13, .045, .012), '#f4631d', [0, .0635, 0], [0, 0, 0], 1, { ol: .5 }).add(b1(.045, .131, .23, .012), '#f4631d', [0, .0635, 0], [0, 0, 0], 1, { ol: .5 }); for (const s of [-1, 1]) q.add(ball(.034, 8), '#f4631d', [s * .036, .142, 0], [0, 0, s * .5], [1.2, .6, .7]); const m = q.build(); m.home = V((i % 2) * .012 - .006, .706 + i * .128, -.46); m.hy = [.04, -.06, .05, -.03][i]; return m; });
-  G.tint = id => { const q = BIKES.find(b => b[0] === id) || BIKES[0]; paint(G.frame, q); paint(G.fork, q); }; return G;
+  const st = new Batch(); st.add(tube([[.03, .31, -.02], [.10, .16, -.05], [.17, .015, -.08]], .012, 8), '#d9c6a6'); G.stand = st.build(); G.stand.visible = false; G.add(G.stand);
+  G.tint = q => { paint(G.frame, q); paint(G.fork, q); }; return G;
 }
 
 /* ---------- the town ---------- */
@@ -161,21 +163,21 @@ export function town(k) {
 
 
   /* buildings and street furniture, all merged into one mesh */
-  const B = new Batch(); for (const o of HOMES) sub(B, home(o), [o.x, 0, o.z], o.ry); sub(B, shop(SHOP), [SHOP.x, 0, SHOP.z], SHOP.ry); sub(B, tower(TOWER), [TOWER.x, 0, TOWER.z], TOWER.ry); sub(B, grocery(GROCER, { roofed, prism }), [GROCER.x, 0, GROCER.z], GROCER.ry); const stand = shopSign(GROCER); stand.position.set(GROCER.x, 0, GROCER.z); stand.rotation.y = GROCER.ry; add(stand);
+  const tables = new Batch(), B = new Batch(); for (const o of HOMES) sub(B, home(o), [o.x, 0, o.z], o.ry); sub(B, shop(SHOP), [SHOP.x, 0, SHOP.z], SHOP.ry); sub(B, tower(TOWER), [TOWER.x, 0, TOWER.z], TOWER.ry); sub(B, grocery(GROCER, { roofed, prism }), [GROCER.x, 0, GROCER.z], GROCER.ry); const stand = shopSign(GROCER); stand.position.set(GROCER.x, 0, GROCER.z); stand.rotation.y = GROCER.ry; add(stand);
   for (const [a, b] of E) { const [ax, az] = N[a], [bx, bz] = N[b]; let hit = null; for (let i = 0; i <= 60; i++) { const x = lerp(ax, bx, i / 60), z = lerp(az, bz, i / 60), d = min(...rp.map(p => hypot(p[0] - x, p[1] - z))); if (d < .4 && (!hit || d < hit[2])) hit = [x, z, d]; } if (!hit) continue; // a bridge wherever a street meets the river
     const h = new Batch(); for (const s of [-1, 1]) { h.add(b1(.17, .34, 3.3, .05), '#eac9a0', [s * (PAVE - .02), .20, 0]).add(b1(.24, .08, 3.4, .03), '#fbe6c4', [s * (PAVE - .02), .40, 0]); for (const z of [-1.7, 1.7]) h.add(b1(.32, .58, .32, .05), '#eac9a0', [s * (PAVE - .02), .29, z]).add(ball(.15, 10), '#fbe6c4', [s * (PAVE - .02), .68, z]); } sub(B, h, [hit[0], 0, hit[1]], atan2(bx - ax, bz - az)); }
   const lamp = (x, z) => B.add(cyl(.10, .14, .12, 10), '#3f6b58', [x, 0, z]).add(cyl(.030, .042, 1.75, 8), '#3f6b58', [x, .1, z]).add(b1(.24, .05, .24), '#3f6b58', [x, 1.86, z]).add(cyl(.12, .085, .24, 8, .01), '#ffe9a8', [x, 1.88, z]).add(cyl(.02, .17, .13, 8, .004), '#3f6b58', [x, 2.12, z]);
   for (const [x, z] of [[-6.1, -7.5], [2.9, -7.2], [6.4, -7.3], [-10.9, -1.7], [-2.6, -1.1], [3.1, -1.9], [11.2, 7.3], [-3.0, 7.0], [2.7, 6.8], [-11.8, 7.0], [11.3, -7.9], [-15.1, -1.4], [14.7, 2.6]]) lamp(x, z);
-  const bench = (x, z, ry) => { const b = new Batch(); b.add(b1(1.0, .05, .30), '#d08a4e', [0, .32, 0]).add(b1(1.0, .22, .04), '#d08a4e', [0, .56, -.15], [-.15, 0, 0]); for (const s of [-1, 1]) b.add(b1(.05, .32, .28), '#3f6b58', [s * .4, .16, 0]); sub(B, b, [x, 0, z], ry); }; bench(-1.9, 3.0, .6); bench(2.0, 6.4, -2.4); bench(6.1, 2.2, -.2); bench(-6.6, 4.4, 0); bench(10.2, 3.0, .3);
+  const bench = (x, z, ry, to = B) => { const b = new Batch(); b.add(b1(1.0, .05, .30), '#d08a4e', [0, .32, 0]).add(b1(1.0, .22, .04), '#d08a4e', [0, .56, -.15], [-.15, 0, 0]); for (const s of [-1, 1]) b.add(b1(.05, .32, .28), '#3f6b58', [s * .4, .16, 0]); sub(to, b, [x, 0, z], ry); }; bench(-1.9, 3.0, .6, tables); bench(2.0, 6.4, -2.4); bench(6.1, 2.2, -.2); bench(-6.6, 4.4, 0); bench(10.2, 3.0, .3);
   const stall = (x, z, ry, c, goods) => { const b = new Batch(); b.add(b1(1.5, .52, .66), '#d08a4e', [0, .30, 0]).add(b1(1.6, .06, .76), '#eab27a', [0, .58, 0]); for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b.add(b1(.05, 1.35, .05, .012), '#a2603a', [i * .74, .68, j * .34]); for (let i = 0; i < 7; i++) b.add(b1(.24, .05, .98, .012), i % 2 ? '#fff3df' : c, [(i - 3) * .24, 1.42, .06], [.26, 0, 0], 1, { ol: .7 }); goods.forEach((g, i) => { for (let j = 0; j < 4; j++) b.add(ball(.075, 8), g, [-.52 + i * .52 + (j % 2) * .16 - .08, .66 + (j > 2 ? .09 : 0), (j > 1 ? .1 : -.06) + .06]); }); sub(B, b, [x, 0, z], ry); }; stall(-1.7, 6.2, .5, '#417048', ['#f4631d', '#ffc94d', '#7fbf62']); stall(2.0, 4.7, -.65, '#e8452c', ['#e8452c', '#8cbf5f', '#f3d9a0']);
   { const x = .1, z = 4.7; B.add(lathe([[0, .02], [1.02, .02], [1.05, .06], [1.05, .30], [.98, .36], [.88, .36], [.84, .28], [.84, .12], [0, .12]], 28), '#eac9a0', [x, 0, z]).add(cyl(.10, .16, .62, 14), '#eac9a0', [x, .1, z]).add(lathe([[0, 0], [.10, 0], [.40, .14], [.42, .18], [.38, .19], [.10, .08], [0, .08]], 22), '#fbe6c4', [x, .66, z]).add(ball(.12, 12), '#f4631d', [x, .92, z]); add(flat([{ e: [x, z, .86, .86] }], .27, '#8fd3de')); }
   const postbox = (x, z) => B.add(cyl(.15, .16, .78, 14, .03), '#e8452c', [x, .06, z]).add(cyl(.19, .19, .08, 14), '#b8321e', [x, 0, z]).add(ball(.16, 12), '#e8452c', [x, .84, z], [0, 0, 0], [1, .5, 1]).add(b1(.17, .03, .03, .008), '#4a1d14', [x, .66, z + .15], [0, 0, 0], 1, { ol: .3 }); postbox(2.45, -1.95); postbox(-5.9, 7.35);
   const beds = (x, z, w, c) => { B.add(b1(w, .16, .34), '#b9783a', [x, .08, z]); for (let i = 0; i < w / .16; i++) B.add(ball(.075, 7), i % 3 ? '#6fae62' : c, [x - w / 2 + .1 + i * .16, .20 + (i % 2) * .04, z + ((i * 7) % 3 - 1) * .07]); }; for (const [x, z, w, c] of [[-1.9, -1.72, .8, '#ffc94d'], [2.6, -7.35, .7, '#ff8fa8'], [-9.0, -7.35, .9, '#f4631d'], [8.9, -7.75, .9, '#fff3df'], [-8.9, 6.75, .8, '#ffc94d'], [-8.4, 2.45, 1.2, '#ff8fa8'], [-6.0, 2.6, 1.0, '#f4631d'], [-8.8, 11.2, 1.4, '#ffc94d'], [1.2, 10.75, 1.6, '#ff8fa8'], [10.6, 11.3, 1.3, '#f4631d'], [10.9, 2.1, 1.0, '#ffc94d']]) beds(x, z, w, c);
   const fence = (x0, z0, x1, z1) => { const l = hypot(x1 - x0, z1 - z0), n = Math.round(l / .30), a = atan2(x1 - x0, z1 - z0) - Q; for (let i = 0; i <= n; i++) B.add(b1(.10, .42, .04, .02), '#fff3df', [lerp(x0, x1, i / n), .22, lerp(z0, z1, i / n)], [0, a, 0], 1, { ol: .7 }); B.add(b1(l, .05, .03, .01), '#fff3df', [(x0 + x1) / 2, .28, (z0 + z1) / 2], [0, a, 0], 1, { ol: .6 }); }; fence(-11.0, 2.0, -9.3, 2.1); fence(-7.2, 2.3, -5.9, 2.4); fence(9.6, 1.9, 11.0, 2.0); fence(-11.6, 10.6, -7.0, 10.95); fence(-3.0, 11.2, 2.7, 10.6); fence(9.0, 10.8, 11.8, 11.0);
   { const P = [[-2.9, 7.0], [-.1, 7.55], [2.7, 6.8]]; for (let j = 0; j < 2; j++) { const [a, b] = [P[j], P[j + 1]], y = t => 2.0 - .42 * sin(t * PI) * 1; if (j === 0) B.add(cyl(.028, .04, 2.05, 8), '#3f6b58', [P[1][0], 0, P[1][1]]); B.add(sweep(14, 5, t => V(lerp(a[0], b[0], t), y(t), lerp(a[1], b[1], t)), () => [.010, .010]), '#8a5f45'); for (let i = 1; i < 9; i++) { const t = i / 9; B.add(prism(.20, .24, .015), ['#f4631d', '#fff3df', '#417048', '#ffc94d'][i % 4], [lerp(a[0], b[0], t), y(t), lerp(a[1], b[1], t)], [PI, 0, 0], 1, { ol: .7 }); } } }
-  // River gardens. Leave the west bank open for the ducks.
+  // River gardens. Leave the west bank open for the ducks, and the bridges clear.
   const detail = rng(329);
-  for (const [x,z] of [[8.81,2.52],[8.49,4.87],[6.54,5.92],[7.98,6.45],[-7.17,-6.12],[-10.4,-5.95],[-1.9,-5.93],[2.65,-5.8],[5.22,-4.05],[8.81,-2.62],[6.77,11.3]]) {
+  for (const [x,z] of [[8.81,2.52],[8.49,4.87],[6.54,5.92],[7.98,6.45],[-7.17,-6.12],[-10.4,-5.95],[-1.9,-5.93],[2.65,-5.8],[7.38,-5.12],[8.81,-2.62],[6.77,11.3]]) {
     for (let j=0; j<6; j++) {
       const px = x + (detail()-.5)*.51, pz = z + (detail()-.5)*.35, h = .24 + detail()*.3;
       B.add(ball(.055,6), j%2 ? '#57936b' : '#89b756', [px,h*.38,pz], [.23,j,.36], [.68,h*9,.65], {ol:.45});
@@ -209,19 +211,19 @@ export function town(k) {
     }
     sub(B,sign,[6.03,0,4.47],-.42);
   }
-  // Tiny cafe with striped parasols and stools.
+  // Tiny cafe with striped parasols and stools. A mesh of its own: on foot it would stand between her and the camera.
   for (const [x,z,c] of [[-1.6,4.58,'#dc553a'],[.1,2.55,'#438775'],[10.47,-5.94,'#e68b31']]) {
-    B.add(cyl(.38,.37,.075,18),'#efbc7b',[x,.47,z]).add(cyl(.035,.06,1.46,9),'#885032',[x,0,z]);
+    tables.add(cyl(.38,.37,.075,18),'#efbc7b',[x,.47,z]).add(cyl(.035,.06,1.46,9),'#885032',[x,0,z]);
     for (let j=0; j<10; j++) {
       const a = j*PI/5;
       const fabric = new THREE.CylinderGeometry(.055,.72,.34,1,1,true,a,PI/5);
-      B.add(fabric,j%2 ? '#fff1cb' : c,[x,1.33,z],[0,0,0],1,{ol:.25});
-      B.add(ball(.22,8),j%2 ? '#fff1cb' : c,[x+.679*sin(a+PI/10),1.16,z+.679*cos(a+PI/10)],[0,a+PI/10,0],[1,.44,.17],{ol:.55});
+      tables.add(fabric,j%2 ? '#fff1cb' : c,[x,1.33,z],[0,0,0],1,{ol:.25});
+      tables.add(ball(.22,8),j%2 ? '#fff1cb' : c,[x+.679*sin(a+PI/10),1.16,z+.679*cos(a+PI/10)],[0,a+PI/10,0],[1,.44,.17],{ol:.55});
     }
-    B.add(ball(.075,8),'#ffc953',[x,1.52,z]);
+    tables.add(ball(.075,8),'#ffc953',[x,1.52,z]);
     for (const s of [-1,1]) {
-      B.add(cyl(.19,.18,.08,12),c,[x+s*.52,.28,z+s*.24]);
-      B.add(cyl(.07,.12,.28,8),'#985832',[x+s*.52,0,z+s*.24]);
+      tables.add(cyl(.19,.18,.08,12),c,[x+s*.52,.28,z+s*.24]);
+      tables.add(cyl(.07,.12,.28,8),'#985832',[x+s*.52,0,z+s*.24]);
     }
   }
   // Pots of daisies and terracotta planters by the front steps.
@@ -236,7 +238,7 @@ export function town(k) {
     const dx = h.dx > 0 ? -.88 : .88;
     sub(B,pot,[h.x+dx*cos(h.ry)+sin(h.ry)*(h.f+.18),.02,h.z-dx*sin(h.ry)+cos(h.ry)*(h.f+.18)]);
   }
-  const mesh = B.build(); add(mesh);
+  const mesh = B.build(), cafe = tables.build(); add(mesh); add(cafe);
 
   /* far away: soft hills and a few clouds that never get anywhere */
   const far = new THREE.Group(), CL = []; { const H = [[-19, 7.5, 2.6, '#93c088'], [-7, 10, 3.4, '#86b58c'], [6, 9, 2.7, '#93c088'], [18, 10, 3.6, '#86b58c'], [30, 8, 2.8, '#93c088'], [-31, 9, 3.2, '#86b58c']]; for (const [x, w, h, c] of H) { const m = new THREE.Mesh(new THREE.CircleGeometry(1, 40, 0, PI), new THREE.MeshBasicMaterial({ color: c })); m.scale.set(w, h, 1); m.position.set(x, -.1, -20.5 - (c === '#86b58c' ? .6 : 0)); far.add(m); }
@@ -302,7 +304,7 @@ export function town(k) {
 
   /* the bike and the ride */
   const bk = bike(); add(bk); const S = {}, cam = { x: 0, y: .9, z: OZ, d: 5, p: .2, w: .5 }, api = { on: 0, S, cam, BIKES, stops }, MAX = 4.3, TUNE = [67, 67, 69, 67, 72, 71, 67, 67, 69, 67, 74, 72, 67, 67, 79, 76, 72, 71, 69, 77, 77, 76, 72, 74, 72]; let t = 0, held = null, saved = null, map0 = null, cat0 = null, ways = null, mode = 'pose';
-  const reset = () => { const [z] = onRoad('B2', 'C2', .3); Object.assign(S, { x: .55, z: z - .50, h: -Q + .25, v: 0, turn: 0, roll: 0, steer: 0, crank: .9, want: 0, foot: 1, go: 0, tx: 0, tz: 0, warm: 1, out: 0, air: 0, wob: 0, cool: 0, near: -1, still: 0, stars: 0, time: 0, ped: 0, trail: [], bell: 0, love: 0, len: 0 }); for (const s of stops) { s.done = 0; s.pin.visible = s.ring.visible = !free; s.who.visible = false; s.door.rotation.y = 0; s.pop = 0; } for (const q of ST) q.got = 0; for (const b of bk.boxes) { bk.add(b); b.position.copy(b.home); b.rotation.set(0, b.hy, 0); b.scale.setScalar(1); b.visible = !free; } };
+  const reset = () => { const [z] = onRoad('B2', 'C2', .3); Object.assign(S, { x: .55, z: z - .50, h: -Q + .25, v: 0, turn: 0, roll: 0, steer: 0, crank: .9, want: 0, foot: 1, go: 0, tx: 0, tz: 0, warm: 1, out: 0, air: 0, wob: 0, cool: 0, near: -1, still: 0, stars: 0, time: 0, ped: 0, trail: [], bell: 0, love: 0, len: 0, off: 0 }); for (const s of stops) { s.done = 0; s.pin.visible = s.ring.visible = !free; s.who.visible = false; s.door.rotation.y = 0; s.pop = 0; } for (const q of ST) q.got = 0; for (const b of bk.boxes) { bk.add(b); b.position.copy(b.home); b.rotation.set(0, b.hy, 0); b.scale.setScalar(1); b.visible = !free; } };
   const grip = s => bk.steer.localToWorld(V(s * .262, .992, -.195));
   let mixTimer = 0, lastReply = 0, free = false;
   function neighbors(ringing) {
@@ -313,7 +315,7 @@ export function town(k) {
       if (d < distance) { nearest = i; distance = d; dx = p.x - S.x; }
     }
     const f = folk[nearest];
-    if (mode === 'ride' && !S.air && (ringing ? distance < 4 : S.go && distance < 1.9 && !f.said)) {
+    if (mode === 'ride' && !S.air && (ringing ? distance < 4 : S.off && distance < 1.9 && !f.said)) {
       f.hi = 1.5;
       f.said = 1;
       sfx.greet(nearest, dx);
@@ -330,9 +332,12 @@ export function town(k) {
       await wait(.18); sfx.creak(1); await tween(.36, x => { s.door.rotation.y = -1.9 * x; }, back); s.who.visible = true; s.wave = 0; lastReply = t + sfx.reply(i, s.mat.x - S.x); const z0 = s.h.f - .15; tween(.42, x => { s.who.position.set(s.h.dx + .34 * x, .1 + .30 * sin(x * PI), lerp(z0, s.h.f + .30, x)); }); for (let j = 0; j < 4; j++) { emote('heart', at(s.mat.x + (j - 1.5) * .22, 1.5 + (j % 2) * .2, s.mat.z + .1), { s: .34, d: 1.7, v: .5 }); await wait(.10); } S.air--; });
     await wait(.26); C.hop = 0; C.aim('R', () => grip(-1), 'down', .9, { r: .016 });
   }
-  api.target = (x, z) => { [S.tx, S.tz] = keep(x, z); S.go = 1; };
+  api.target = (x, z) => { [S.tx, S.tz] = keep(x, z); S.go = S.off = 1; };
+  // she rides while the pointer is held and brakes when it is let go
+  const drive = p => { const g = p.held && PG.onY(0); if (g) api.target(g.x, g.z - OZ); else if (!p.held) S.go = 0; };
   const nearest = () => { let b = null; for (const s of stops) if (!s.done) { const l = way([S.x, S.z], [s.x, s.z]).len; if (!b || l < b.l) b = { l, s }; } return b?.s; };
 
+  const BIRD = () => mode === 'walk' ? .62 : 1.25;   // big enough to see from the bike, and life size on foot
   api.step = dt => {
     if (!api.on) return; t += dt; const T = t;
     /* scenery */
@@ -340,7 +345,7 @@ export function town(k) {
     sway(T); mill.sails.rotation.z = -T * .55; hh.rotation.z = -PI * 2 * (8.4 + T / 600) / 12; mh.rotation.z = -T * .12 - 2.6; const M = new THREE.Matrix4(), Qt = new THREE.Quaternion(), P = V(), SS = V(); rs0.forEach((r, i) => { r[0] = (r[0] + dt * .012 * r[2]) % 1; river.getPoint(r[0], P); const q = river.getPoint(min(1, r[0] + .004)), a = atan2(q.x - P.x, q.z - P.z); P.x += cos(a) * r[1] * .8; P.z -= sin(a) * r[1] * .8; SS.setScalar(.6 + .5 * sin(T * 1.5 + i * 2)); M.compose(P, Qt.setFromAxisAngle(V(0, 1, 0), a + Q), SS); rip.setMatrixAt(i, M); }); rip.instanceMatrix.needsUpdate = true;
     for (let i = 0; i < 14; i++) { const u = (T * .8 + i / 14) % 1, a = i * 2.4; drops.set(i, .1 + cos(a) * .72 * u, .98 + .55 * u - 1.45 * u * u, 4.7 + sin(a) * .72 * u, 0, 1.2 - u * .5); }
     ST.forEach((q, i) => { if (q.got) { if (q.got < 1) { q.got = min(1, q.got + dt * 3); stars.set(i, q.x, .55 + q.got * 1.1, q.z, T * 9, (1 - q.got) * 1.3); } } else { stars.set(i, q.x, .52 + .07 * sin(T * 2.4 + i), q.z, .12 + sin(T * 1.6 + i) * .7, 1.1, -.55); } }); for (const [i, s] of stops.entries()) { if (s.pin.visible) { const u = s.pop || 0; if (s.done && u >= 1) s.pin.visible = false; const q = 6.2 * (1 + .30 * sin(u * PI)) * (1 - sstep(.5, 1, u)); s.pin.scale.set(q, q, q); s.pin.position.y = 3.25 + .14 * abs(sin(T * 2.6 + i)) + u * .8; s.pin.rotation.y = sin(T * 1.3 + i) * .5; } s.ring.rotation.y = T * .6; const c = 1 + .05 * sin(T * 5); s.ring.scale.set(c, 1, c); if (s.who.visible) { s.who.r.rotation.z = -2.5 - .45 * sin(T * 11 + i); s.who.l.rotation.z = .5; s.who.rotation.y = damp(s.who.rotation.y, clamp(wrap(atan2(S.x - s.x, S.z - s.mat.z) - s.h.ry), -1, 1), 5, dt); s.who.position.y = .1 + .04 * abs(sin(T * 5.5 + i)); } }
-    PIG.forEach((p, i) => { let y = 0, fl = 0, rx = 0; if (p.fly) { p.fly += dt; const u = p.fly; if (u < 2.6) { p.x += p.vx * dt; p.z += p.vz * dt; y = 1.9 * u + .3 * sin(u * 5); fl = 1; } else if (u < 11) y = 99; else { const [fx, fz] = FL[p.f]; if (hypot(S.x - fx, S.z - fz) > 5) { p.fly = 0; p.x = fx + cos(i * 2.4) * (.3 + (i % 5) * .11); p.z = fz + sin(i * 2.4) * (.25 + (i % 5) * .09); } else p.fly = 10; y = 99; } } else { p.t -= dt; if (p.t < 0) { p.t = 1 + R() * 3; p.a += (R() - .5) * 2; } rx = p.t % 1.1 < .35 ? .75 * sin((p.t % 1.1) / .35 * PI) : 0; } birds.set(i, p.x, y, p.z, p.a, p.s * 1.25, rx); for (const s of [0, 1]) { const m = s ? -1 : 1, z = p.s * 1.25; if (fl) wings.set(i * 2 + s, p.x + m * cos(p.a) * .05 * z, y + .18 * z, p.z - m * sin(p.a) * .05 * z, p.a, [m * z * 1.25, z, z], 0, m * sin(T * 34 + i) * .9); else wings.set(i * 2 + s, p.x + m * cos(p.a) * .080 * z + sin(p.a) * .07 * z, y + .165 * z, p.z - m * sin(p.a) * .080 * z + cos(p.a) * .07 * z, p.a + Q, [z * .95, z * .8, z * .62], 0, 0); } });
+    PIG.forEach((p, i) => { let y = 0, fl = 0, rx = 0; if (p.fly) { p.fly += dt; const u = p.fly; if (u < 2.6) { p.x += p.vx * dt; p.z += p.vz * dt; y = 1.9 * u + .3 * sin(u * 5); fl = 1; } else if (u < 11) y = 99; else { const [fx, fz] = FL[p.f]; if (hypot(S.x - fx, S.z - fz) > 5) { p.fly = 0; p.x = fx + cos(i * 2.4) * (.3 + (i % 5) * .11); p.z = fz + sin(i * 2.4) * (.25 + (i % 5) * .09); } else p.fly = 10; y = 99; } } else { p.t -= dt; if (p.t < 0) { p.t = 1 + R() * 3; p.a += (R() - .5) * 2; } rx = p.t % 1.1 < .35 ? .75 * sin((p.t % 1.1) / .35 * PI) : 0; } birds.set(i, p.x, y, p.z, p.a, p.s * BIRD(), rx); for (const s of [0, 1]) { const m = s ? -1 : 1, z = p.s * BIRD(); if (fl) wings.set(i * 2 + s, p.x + m * cos(p.a) * .05 * z, y + .18 * z, p.z - m * sin(p.a) * .05 * z, p.a, [m * z * 1.25, z, z], 0, m * sin(T * 34 + i) * .9); else wings.set(i * 2 + s, p.x + m * cos(p.a) * .080 * z + sin(p.a) * .07 * z, y + .165 * z, p.z - m * sin(p.a) * .080 * z + cos(p.a) * .07 * z, p.a + Q, [z * .95, z * .8, z * .62], 0, 0); } });
     if (mode !== 'walk') march(dt, T);
     { const v = VN, a = N[LOOP[v.i]], b = N[LOOP[(v.i + 1) % 4]], l = hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, dx = S.x - v.x, dz = S.z - v.z, f = dx * sin(v.h) + dz * cos(v.h), sd = abs(dx * cos(v.h) - dz * sin(v.h)), stop = f > 0 && f < 2.5 && sd < 1.0; v.v = damp(v.v, stop ? 0 : 1.25, stop ? 7 : 1.6, dt); v.honk = max(0, v.honk - dt); if (stop && S.v < .8 && !v.honk && mode === 'ride') { v.honk = 3.5; sfx.honk?.(); emote('note', at(v.x, 1.5, v.z), { s: .3 }); } v.t += v.v * dt; if (v.t > l) { v.t -= l; v.i = (v.i + 1) % 4; } const x = a[0] + ux * v.t - uz * .52, z = a[1] + uz * v.t + ux * .52; v.x = damp(v.x || x, x, 5, dt); v.z = damp(v.z || z, z, 5, dt); v.h += wrap(atan2(ux, uz) - v.h) * min(1, dt * 3.2); van.position.set(v.x, .012 * sin(T * 21) * v.v, v.z); van.rotation.y = v.h; for (const w of VW) w.rotation.x += v.v * dt / .19; }
     for (const [i, f] of folk.entries()) { const [a, b] = [N[f.e[0]], N[f.e[1]]], l = hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l; f.hi = max(0, f.hi - dt); if (!f.hi) { f.t += f.d * dt * .5 / l; if (f.t > .80 || f.t < .2) { f.d *= -1; f.t = clamp(f.t, .2, .8); } } const o = f.s * 1.42; f.m.position.set(a[0] + ux * l * f.t - uz * o, .02 + (f.hi ? .05 * abs(sin(T * 9)) : .03 * abs(sin(T * 7 + i))), a[1] + uz * l * f.t + ux * o); const ya = f.hi ? atan2(S.x - f.m.position.x, S.z - f.m.position.z) : atan2(ux * f.d, uz * f.d); f.m.rotation.y += wrap(ya - f.m.rotation.y) * min(1, dt * 7); f.m.rotation.z = f.hi ? 0 : .06 * sin(T * 7 + i); f.m.r.rotation.z = f.hi ? -2.5 - .4 * sin(T * 12) : -.35; f.m.r.rotation.x = f.hi ? 0 : .5 * sin(T * 7 + i); f.m.l.rotation.x = f.hi ? 0 : -.5 * sin(T * 7 + i); }
@@ -350,13 +355,14 @@ export function town(k) {
     if (mode === 'walk') return walk(dt);
 
     /* riding */
-    let e = 0, want = 0; S.bell = max(0, S.bell - dt); S.cool = max(0, S.cool - dt); S.wob *= Math.exp(-2.4 * dt); if (S.go) { const q = way([S.x, S.z], [S.tx, S.tz]); S.len = q.len; S.to = q.to; e = wrap(atan2(q.to[0] - S.x, q.to[1] - S.z) - S.h); want = q.len < .34 ? 0 : clamp((q.len - .1) * 1.9, .5, MAX) * clamp(1.22 - abs(e) * .52, .26, 1); if (mode === 'ride') { S.time += dt; S.warm = max(.08, S.warm - dt * .0074); } }
+    let e = 0, want = 0; S.bell = max(0, S.bell - dt); S.cool = max(0, S.cool - dt); S.wob *= Math.exp(-2.4 * dt); if (S.go) { const q = way([S.x, S.z], [S.tx, S.tz]); S.len = q.len; S.to = q.to; e = wrap(atan2(q.to[0] - S.x, q.to[1] - S.z) - S.h); want = q.len < .34 ? 0 : clamp((q.len - .1) * 1.9, .5, MAX) * clamp(1.22 - abs(e) * .52, .26, 1); }
+    if (S.off && mode === 'ride') { S.time += dt; S.warm = max(.08, S.warm - dt * .0074); }   // the buns cool while she stands still, too
     S.want = want; S.v = max(0, S.v + clamp(want - S.v, -7 * dt, 3.4 * dt)); S.turn = damp(S.turn, S.go ? clamp(e * 4.4, -3, 3) * clamp(S.v / .7) : 0, 12, dt); S.h += S.turn * dt; S.x += sin(S.h) * S.v * dt; S.z += cos(S.h) * S.v * dt; const n = near(S.x, S.z); if (n.d > LIM) { S.x = n.px + (S.x - n.px) / n.d * LIM; S.z = n.pz + (S.z - n.pz) / n.d * LIM; S.v *= Math.exp(-2.5 * dt); }
     const bump = (x, z, r) => { const d = hypot(S.x - x, S.z - z); if (d < r && d > 1e-3) { S.x = x + (S.x - x) / d * r; S.z = z + (S.z - z) / d * r; return true; } return false; };
     if (mode === 'ride') {
       for (const o of [-.5, .5]) if (bump(VN.x + sin(VN.h) * o, VN.z + cos(VN.h) * o, .80) && !S.cool) { S.cool = 1.2; if (S.v > 1) { S.warm -= .04; S.wob = 1; sfx.knock(); C.mood = 'oops'; wait(.7).then(() => { C.mood = 'joy'; }); } S.v *= .3; }
       for (const d of ducks) if (bump(d.position.x, d.position.z, .42) && !S.cool) { S.cool = 1.2; S.v *= .15; S.warm -= .03; sfx.quack?.(); DU.hurry = 1.5; C.mood = 'oh'; emote('note', at(d.position.x, .8, d.position.z), { s: .3 }); wait(.7).then(() => { C.mood = 'joy'; }); }
-      for (const [i, [x, z, a, b, r]] of PUD.entries()) { const u = (S.x - x) * cos(r) + (S.z - z) * sin(r), w = -(S.x - x) * sin(r) + (S.z - z) * cos(r); if (S.v > 1.2 && !S.cool && abs(u) < 1.5*a+.1 && abs(w) < 1.5*b+.1 && hypot(u/(a+.1),w/(b+.1)) < shore(atan2(w/b,u/a),i)) { S.cool = 1.1; S.wob = 1; S.warm -= .05; S.v *= .55; sfx.splat(); sfx.pour(); puff(at(S.x, .15, S.z), 18, { c: '#a8dfe8', r: .09, v: 1.7, up: 1.3, t: .7 }); C.mood = 'oh'; wait(.6).then(() => { C.mood = 'joy'; }); } }
+      for (const [i, [x, z, a, b, r]] of PUD.entries()) { const u = (S.x - x) * cos(r) + (S.z - z) * sin(r), w = -(S.x - x) * sin(r) + (S.z - z) * cos(r); if (S.v > 1.2 && !S.cool && abs(u) < 1.5*a+.1 && abs(w) < 1.5*b+.1 && hypot(u/(a+.1),w/(b+.1)) < shore(atan2(w/b,u/a),i)) { S.cool = 1.1; S.wob = .6; S.warm -= .02; S.v *= .88; sfx.splat(); sfx.pour(); puff(at(S.x, .15, S.z), 18, { c: '#a8dfe8', r: .09, v: 1.7, up: 1.3, t: .7 }); C.mood = 'oh'; wait(.6).then(() => { C.mood = 'joy'; }); } }
       for (const q of ST) if (!q.got && hypot(q.x - S.x, q.z - S.z) < .62) { q.got = .01; S.warm = min(1, S.warm + .018); sfx.note(TUNE[S.stars++ % TUNE.length], .5); puff(at(q.x, .7, q.z), 5, { c: '#ffe39a', r: .05, v: 1.0, up: .5, t: .5 }); }
       for (let f = 0; f < FL.length; f++) if (hypot(FL[f][0] - S.x, FL[f][1] - S.z) < 1.35) scatter(f, S.x, S.z);
       if (!free) {
@@ -385,12 +391,16 @@ export function town(k) {
   };
 
   /* coming and going */
-  api.paint = bk.tint;
-  const onFoot = v => { K = v ? FOOT : 1; Tn.scale.setScalar(K); Tn.position.y = v ? -.027 : 0; bk.visible = !v; for (const m of stars.m) m.visible = !v; for (const s of stops) if (v) s.pin.visible = s.ring.visible = false; k.cam.near = v ? 4.2 : .3; k.cam.updateProjectionMatrix(); $('#round').hidden = $('#ways').hidden = !!v; document.body.classList.toggle('riding', !!v); };
+  const pot = paintPot(); pot.visible = false; k.scene.add(pot);
+  api.paint = id => { const q = BIKES.find(b => b[0] === id) || BIKES[0]; bk.tint(q); pot.tint(q); };
+  // on its stand by the shop wall, for whoever is on foot
+  const park = () => { const [x, , z] = street(BIKE.x, BIKE.off); bk.visible = bk.stand.visible = true; bk.scale.setScalar(1 / FOOT); bk.position.set(x, .020, z); bk.rotation.set(0, -Q, .07, 'YXZ'); bk.steer.rotation.y = .30; bk.crank.rotation.x = .9; for (const p of bk.ped) p.rotation.x = -.9; for (const b of bk.boxes) b.visible = false; bk.updateMatrixWorld(true); };
+  const onFoot = v => { K = v ? FOOT : 1; Tn.scale.setScalar(K); Tn.position.y = v ? -.027 : 0; Tn.updateMatrixWorld(true); if (v) park(); else { bk.stand.visible = false; bk.scale.setScalar(1); } for (const m of stars.m) m.visible = !v; cafe.visible = !v; for (const s of stops) if (v) s.pin.visible = s.ring.visible = false; k.cam.near = v ? 4.2 : .3; k.cam.updateProjectionMatrix(); $('#round').hidden = $('#ways').hidden = !!v; document.body.classList.toggle('riding', !!v); };
   const walk = dt => { S.x = C.pos.x / K; S.z = (C.pos.z - OZ) / K; const c = api.foot.cam; const lo = Math.atan(.2493 * (1 + PG.h / k.vh)); k.cam.near = clamp((c.y + sin(c.p) * api.foot.d) / sin(c.p + lo) * cos(lo) * .96, .3, api.foot.d - 1.6); k.cam.updateProjectionMatrix(); for (const f of folk) f.m.visible = abs(f.m.position.z - S.z) > 4; [[7.8, -1.6], [7.9, -2.4], [7.6, -2.9], [8.1, -3.3], [7.5, -3.8]].forEach(([x, z], i) => { ducks[i].position.set(x + .12 * sin(t * .5 + i), .015 * sin(t * 2 + i), z + .3 * sin(t * .22 + i * .4)); ducks[i].rotation.set(0, PI + .3 * sin(t * .3 + i), 0); }); api.foot.step(dt); };
   const street = (x, off = 0) => { const [z] = x < N.B2[0] ? onRoad('A2', 'B2', x) : onRoad('B2', 'C2', x); return [x, 0, z + off]; };
-  // on foot, to the greengrocer's and back
-  api.errand = () => { api.foot ||= errand(k, { GROCER, street, at, peg, shop: stand }); free = true; for (const w of wakes) w.visible = false; mixTimer = 0; sfx.outside(true); reset(); mode = 'walk'; onFoot(1); board(); C.setVis?.(true); const q = key.shadow.camera, e = 7; Object.assign(q, { left: -e, right: e, top: e, bottom: -e, far: 40 }); q.updateProjectionMatrix(); key.shadow.normalBias = .03; api.foot.enter(); api.step(1 / 60); C.puff.init = C.cloth.init = C.warm = false; return api.foot; };
+  // on foot: to the greengrocer's and back, or just out of the door
+  let trip = null, walker = null; api.errand = () => afoot(trip ||= errand(k, { GROCER, street, at, peg, shop: stand })); api.stroll = deliver => afoot(walker ||= stroll(k, { street, at, bk, pot, OZ }), deliver);
+  const afoot = (foot, o) => { api.foot = foot; free = true; for (const w of wakes) w.visible = false; mixTimer = 0; sfx.outside(true); reset(); mode = 'walk'; onFoot(1); board(); C.setVis?.(true); const q = key.shadow.camera, e = 7; Object.assign(q, { left: -e, right: e, top: e, bottom: -e, far: 40 }); q.updateProjectionMatrix(); key.shadow.normalBias = .03; api.foot.enter(o); api.step(1 / 60); C.puff.init = C.cloth.init = C.warm = false; return api.foot; };
   // what the kitchen was like before we went out
   const board = () => { api.on = 1; Tn.visible = true; t = max(t, 1); const c = W.cat, q = key.shadow.camera; cat0 = { p: c.position.clone(), r: c.rotation.clone(), s: c.scale.x, v: c.visible, st: W.catState, y: W.catYaw }; c.visible = true; W.catState = 'awake'; saved = [C.pos.x, C.pos.z, C.yaw]; C.stop(); C.root.visible = true; held = [q.left, q.right, q.top, q.bottom, q.far, key.shadow.normalBias]; };
   api.enter = exploring => {
@@ -403,24 +413,24 @@ export function town(k) {
   api.leave = () => { sfx.outside(false); if (mode === 'walk') { api.foot.leave(); onFoot(0); for (const f of folk) f.m.visible = true; } api.on = 0; mode = 'pose'; Tn.visible = false; const c = W.cat; c.position.copy(cat0.p); c.rotation.copy(cat0.r); c.scale.setScalar(cat0.s); c.visible = cat0.v; W.catState = cat0.st; W.catYaw = cat0.y; C.act = null; C.free(); C.rest(); C.look = null; C.hop = 0; C.root.rotation.z = 0; C.ride.line = C.hride.line = .70; C.place(...saved); C.warm = C.puff.init = C.cloth.init = false; const q = key.shadow.camera; [q.left, q.right, q.top, q.bottom, q.far, key.shadow.normalBias] = held; q.updateProjectionMatrix(); $('#round').hidden = $('#ways').hidden = true; document.body.classList.remove('riding'); };
   const lx = V(), ly = V(), lz = V(2.7, -5, -4.7).normalize(), ctr = V(); lx.crossVectors(lz, V(0, 1, 0)).normalize(); ly.crossVectors(lx, lz);
   api.light = m => { const q = key.shadow.camera, px = (q.right - q.left) / key.shadow.mapSize.x, s = (v, a) => Math.round(v.dot(a) / px) * px; ctr.set(m.x, .4, m.z - .4); const p = V().addScaledVector(lx, s(ctr, lx)).addScaledVector(ly, s(ctr, ly)).addScaledVector(lz, ctr.dot(lz)); key.target.position.copy(p); key.position.copy(p).addScaledVector(lz, -19); };   // the light follows in whole shadow pixels, so edges do not crawl
-  // steer with the pointer: she takes the streets, it only says where to
+  // hold to ride, a quick click to toss or ring: she takes the streets, the pointer only says where to
   api.game = () => {
     mode = 'ride'; C.mood = 'joy';
     if (free) return {
-      id: 'explore', free: true, icon: 'tap', text: 'Point to ride. Click to ring the bell.',
+      id: 'explore', free: true, icon: 'hold', text: 'Hold to ride. Click to ring the bell.',
       finish: 'Back inside', ready: () => true, bot: () => null,
       step(p) {
-        if (p.used) { const g = PG.onY(0); if (g) api.target(g.x, g.z - OZ); }
-        if (p.hit) ring();
+        drive(p);
+        if (p.tap) ring();
       }
     };
     let bt = 0; const lead = () => { const s = nearest(); if (!s) return at(S.x, 0, S.z); const q = way([S.x, S.z], [s.x, s.z]), d = hypot(q.to[0] - S.x, q.to[1] - S.z), f = min(1, 3.6 / max(d, .01)); return at(lerp(S.x, q.to[0], f), 0, lerp(S.z, q.to[1], f)); };
     return {
-      id: 'bike', icon: 'warm', text: 'Point to ride. Click a ring to toss.',
+      id: 'bike', icon: 'warm', text: 'Hold to ride. Click a ring to toss.',
       hud: () => ({ v: S.warm, label: 'still warm' }),
       step(p) {
-        if (p.used) { const g = PG.onY(0); if (g) api.target(g.x, g.z - OZ); }
-        if (p.hit) {
+        drive(p);
+        if (p.tap) {
           const g = PG.onY(.045);
           const hit = g ? stops.findIndex(s => !s.done && hypot(g.x - s.x, g.z - OZ - s.z) <= 1.1) : -1;
           const i = hit >= 0 ? hit : S.near;
@@ -429,12 +439,12 @@ export function town(k) {
         return S.out > 3 && !S.air;
       },
       score: () => S.warm * 1.12,
-      bot: tt => { bt = tt; return [...PG.scr(lead()), S.near >= 0 && bt % .5 > .35]; }
+      bot: tt => { bt = tt; return [...PG.scr(lead()), S.near < 0 || bt % .5 > .35]; }
     };
   };
   api.finale = async () => {
     mode = 'coast';
     if (lastReply > t) await wait(lastReply - t);
-    const f = 5; api.target(S.x + sin(S.h) * f, S.z + cos(S.h) * f); C.mood = 'joy'; await wait(.2); k.hooray(5.5); sfx.tada(); for (let i = 0; i < 6; i++) { emote(i % 2 ? 'heart' : 'star', at(S.x + (R() - .5) * 1.2, 1.7 + R() * .5, S.z), { s: .3, d: 1.6 }); await wait(.12); } sfx.react('complete'); await say('Four doorsteps, one happy loop!', { mood: 'joy' }); C.aim('L', () => grip(1), 'down', .9, { r: .016 }); C.aim('R', () => grip(-1), 'down', .9, { r: .016 }); await wait(.3); };
+    const f = 5; api.target(S.x + sin(S.h) * f, S.z + cos(S.h) * f); C.mood = 'joy'; await wait(.2); k.hooray(5.5); sfx.tada(); for (let i = 0; i < 6; i++) { emote(i % 2 ? 'heart' : 'star', at(S.x + (R() - .5) * 1.2, 1.7 + R() * .5, S.z), { s: .3, d: 1.6 }); await wait(.12); } sfx.react('complete'); await say('That\'s all four doorsteps, and a happy loop!', { mood: 'joy' }); C.aim('L', () => grip(1), 'down', .9, { r: .016 }); C.aim('R', () => grip(-1), 'down', .9, { r: .016 }); await wait(.3); };
   return api;
 }

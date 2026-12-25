@@ -18,6 +18,9 @@ Related documents:
 - **Light comes from somewhere:** the window throws the sun patch, lamps and the oven make pools, fairy lights matter most in the dark cake scene.
 - **Curtains hang gathered by laces** tied to hooks. The laces come off when the curtains are drawn, and the cloth falls straight.
 - **Clove's face has a profile:** forehead, a small nose, lips and a chin that stand clear of the cheek. Check it from the side after changing the head.
+- **Her face is never one smile.** Each mood in `MOOD` drifts between several of the drawn mouths in `MOUTH`, a new one every few seconds. While she speaks the mouth follows the letters of the line.
+- **She blinks every 2 to 4.5 seconds**, sometimes twice, with lids that come down over the eye. A happy squint opens now and then, so she blinks then too.
+- **Forearms taper to a wrist about half as wide as the hand.** Check it from the front and the side after changing the arm.
 - **Contact shadows** sit under her feet, tight when planted, faint when lifted.
 
 ## Limits

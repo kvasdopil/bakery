@@ -82,7 +82,7 @@ export function errand(k, t) {
   const frame = () => { const slim = k.vw < k.vh; if (mode === 'sneak' || mode === 'home') { const m = (C.pos.x + cx) / 2; Object.assign(cam, slim ? { x: lerp(m, C.pos.x, .35), y: 1.12, d: 12.4 } : { x: lerp(m, C.pos.x, .7) + .34, y: 1.02, d: mode === 'home' ? 5.6 : 6.7 }); cam.p = .10; cam.w = mode === 'home' ? .16 : .27; cam.z = C.pos.z; } else { const p = wp(mode === 'catch' ? 0 : .35, 1.80, 0); Object.assign(cam, { x: p.x, y: mode === 'catch' ? 1.99 : 1.74, z: p.z, d: mode === 'catch' ? 9.4 : 7.8, p: .045, w: er }); } api.d = cam.d; cam.d *= clamp(k.vw / k.vh / 1.1, .62, 1); };   // the camera stands further back on a narrow screen: here the distance is already the right one
 
   api.arrive = async () => {
-    const l = say('One list. Eggs, strawberries, candles.', { mood: 'smile' }), p = wp(0, 0, 0); await C.go([[p.x, p.z]]); C.tyaw = er; await wait(.35); C.look = wp(.2, 3.0, -.9); C.mood = 'joy'; sell.hi = 1; sfx.bell(); await l; emote('note', at(S0.x + .2, LOFT + 1.25, S0.z + 1.1), { s: .22 }); await wait(.35);
+    const l = say('Right, the list. Eggs, strawberries, candles.', { mood: 'smile' }), p = wp(0, 0, 0); await C.go([[p.x, p.z]]); C.tyaw = er; await wait(.35); C.look = wp(.2, 3.0, -.9); C.mood = 'joy'; sell.hi = 1; sfx.bell(); await l; emote('note', at(S0.x + .2, LOFT + 1.25, S0.z + 1.1), { s: .22 }); await wait(.35);
     C.free('R'); two = 1; both(); mode = 'catch'; await tween(.4, x => { hang = 1 - x; bas.handle.rotation.x = -1.42 * x; }); sell.hi = 0; C.look = look;
   };
 
@@ -109,12 +109,12 @@ export function errand(k, t) {
       return put >= good && !air.some(a => a.s === 'fall');
     }, bot: () => { const w = wantd(), f = air.find(a => a.id === 'fish' && a.s === 'fall' && !a.past); let x = w ? w.lx : target; if (f && abs(f.lx - x) < .32 && (!w || f.T - f.t < w.T - w.t)) x = f.lx + (f.lx > 0 ? -.42 : .42); return [...PG.scr(wp(x, 1.0, .40)), 0]; } };
   };
-  api.thanks = async () => { C.look = wp(sell.x * K, 3.1, -.9); C.mood = 'joy'; sell.hi = 1; sfx.tada(); for (let i = 0; i < 4; i++) emote(i % 2 ? 'heart' : 'star', wp((i - 1.5) * .3, 1.35 + (i % 2) * .15, .42), { s: .18, d: 1.2 }); await say('That is everything. And no fish.', { mood: 'joy' });
+  api.thanks = async () => { C.look = wp(sell.x * K, 3.1, -.9); C.mood = 'joy'; sell.hi = 1; sfx.tada(); for (let i = 0; i < 4; i++) emote(i % 2 ? 'heart' : 'star', wp((i - 1.5) * .3, 1.35 + (i % 2) * .15, .42), { s: .18, d: 1.2 }); await say('That\'s everything, and no fish.', { mood: 'joy' });
     // Loaf, who has just happened to be passing
-    mode = 'turn'; const a = pt.copy(wp(-1.75, 0, 0)); cx = a.x; cs = 'stare'; cp = 0; cat.visible = true; api.up = 1; C.look = null; const p0 = wp(bx, .915, .40), y0 = bas.rotation.y; two = 0; C.free('L'); await tween(.35, x => { bas.handle.rotation.x = -1.42 * (1 - x); bas.position.lerpVectors(p0, p0.clone().add(V(0, -.05, 0)), x); }); one(); sell.hi = 0; mode = 'sneak'; xs = C.pos.x; xe = at(...street(-.86, 0)).x; sfx.meow(); emote('huh', cat.position.clone().add(V(.15, .55, .1)), { s: .26, d: 1.4 }); C.look = cat.position.clone().add(V(0, .2, 0)); C.mood = 'oops'; await wait(.55); innocent(); await say('Loaf! Hello. I am buying... onions.', { mood: 'oops' }); cs = 'calm'; ct = .3; };
+    mode = 'turn'; const a = pt.copy(wp(-1.75, 0, 0)); cx = a.x; cs = 'stare'; cp = 0; cat.visible = true; api.up = 1; C.look = null; const p0 = wp(bx, .915, .40), y0 = bas.rotation.y; two = 0; C.free('L'); await tween(.35, x => { bas.handle.rotation.x = -1.42 * (1 - x); bas.position.lerpVectors(p0, p0.clone().add(V(0, -.05, 0)), x); }); one(); sell.hi = 0; mode = 'sneak'; xs = C.pos.x; xe = at(...street(-.86, 0)).x; sfx.meow(); emote('huh', cat.position.clone().add(V(.15, .55, .1)), { s: .26, d: 1.4 }); C.look = cat.position.clone().add(V(0, .2, 0)); C.mood = 'oops'; await wait(.55); innocent(); await say('Loaf! Hello! I\'m just buying... onions.', { mood: 'oops' }); cs = 'calm'; ct = .3; };
 
   /* sneaking home: hold to walk, let go whenever he looks */
-  const GAGS = ['This? This is a hat.', 'Just stretching my legs, Loaf.', 'Onions. Very boring onions.', 'What cake? Who said cake?'];
+  const GAGS = ['This? It\'s a hat.', 'Just stretching my legs, Loaf.', 'Just onions. Very boring onions.', 'What cake? Who said cake?'];
   api.sneak = () => {
     marks = [.13, .35, .57, .79].map(m => m + (Math.random() - .5) * .07); warm = 1; let bust = 0, going = 0, still = 0; ct = .2; C.mood = 'focus';
     return { id: 'sneak', icon: 'hold', text: 'Hold to sneak home. Let go when Loaf looks!', hud: () => ({ v: warm, label: 'still a secret' }), score: () => warm, step(p, dt) {
@@ -125,7 +125,7 @@ export function errand(k, t) {
       return u >= .985 && cs !== 'stare';
     }, bot: () => [...PG.scr(C.pos.clone().setY(1)), cs === 'trot' || cs === 'calm'], demo: v => [...PG.scr(C.pos.clone().setY(1)), v % 2.6 < 1.5] };
   };
-  api.home = async () => { C.stop(); C.rest(); guilty(); mode = 'home'; cs = warm > .6 ? 'calm' : 'stare'; ct = 9; C.tyaw = -.25; C.look = cat.position.clone().add(V(0, .3, .3)); C.mood = 'joy'; await wait(.5); C.look = null; if (warm > .6) { emote('heart', cat.position.clone().add(V(.1, .5, .1)), { s: .22, d: 1.5 }); await say('Not a whisker of suspicion.', { mood: 'joy' }); } else { sfx.meow(); await say('He knows. He absolutely knows.', { mood: 'soft' }); } };
+  api.home = async () => { C.stop(); C.rest(); guilty(); mode = 'home'; cs = warm > .6 ? 'calm' : 'stare'; ct = 9; C.tyaw = -.25; C.look = cat.position.clone().add(V(0, .3, .3)); C.mood = 'joy'; await wait(.5); C.look = null; if (warm > .6) { emote('heart', cat.position.clone().add(V(.1, .5, .1)), { s: .22, d: 1.5 }); await say('Not a whisker of suspicion.', { mood: 'joy' }); } else { sfx.meow(); await say('Oh, he knows.', { mood: 'soft' }); } };
   api.leave = () => { mode = ''; bas.visible = false; C.free(); C.rest(); C.look = null; C.hop = 0; C.act = null; tidyCat(); };
 
   api.step = dt => {
