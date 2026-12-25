@@ -6,7 +6,9 @@ import { WIN } from './toon.js';
 import { ICING, FROST, GLAZE, SNOW, TOPS, SEEDS, HARD, FACES, COL, of, paint, sweet } from './flavours.js';
 import { milk, flourBag, jar } from './bakery.js';
 import { town, BIKES } from './town.js';
+import { basket } from './market.js';
 import { eggs, berries, candles, honey, salt, sweets } from './bakes.js';
+import { secrets } from './secrets.js';
 
 const { sin, cos, PI, abs, min, max, hypot } = Math;
 
@@ -29,6 +31,7 @@ export function orders(k) {
   const bowlAt = () => W.bowl.getWorldPosition(V()).add(V(0, .12, 0)), smile = () => { C.mood = 'smile'; }, calmDown = () => { C.free(); C.rest(); C.look = null; };
   const it = {}, item = n => { const o = it[n] ||= Object.assign(ITEMS[n].make(), { grip: ITEMS[n].grip, lip: ITEMS[n].lip }); o.visible = true; o.scale.setScalar(ITEMS[n].s || 1); return o; };
   const tint = (p, c, s) => { const a = new THREE.Color(c), b = new THREE.Color(s), u = p.mesh.material.uniforms; u.uBase.value.copy(a); u.uSh.value.set(b.r / a.r, b.g / a.g, b.b / a.b); p.ink.material.uniforms.uBase.value.copy(a); };
+  W.trug = basket(); W.trug.position.set(-2.90, .395, -1.86); W.trug.rotation.y = .35; W.trug.scale.setScalar(1.05); W.trug.visible = false; k.scene.add(W.trug); W.extra.push(W.trug);
   let DC = []; const doughColor = (c = '#f6dfb6', s = '#dcb986') => { DC = [c, s]; for (const p of [W.dough, W.sheet, W.batter, W.blob]) tint(p, c, s); }, blend = (a, b, x) => new THREE.Color(a).lerp(new THREE.Color(b), x);
   const G = k.pg, r3 = v => Math.round(v * 1e3) / 1e3, colours = l => l.map(([id, n, c]) => [id, n, c]);
   const pop = (o, s = 1, d = .3) => { o.visible = true; return tween(d, x => o.scale.setScalar(max(.01, s * x)), back); };
@@ -45,7 +48,7 @@ export function orders(k) {
   async function catHop(n, st = 'awake', h = .24) { const s = SPOT[n], a = cat.position.clone(), b = V(...s.p), f = bez(a, b, h), r0 = cat.rotation.y, dr = C.ang(s.ry - r0); W.catState = 'hop'; room(null); sfx.pop(2); await squash(.22, .10); await tween(.5, x => { cat.position.copy(f(x)); cat.rotation.y = r0 + dr * x; cat.rotation.z = lerp(.35, -.35, x) * sin(x * PI); cat.body.scale.set(1 - .12 * sin(x * PI), 1 + .12 * sin(x * PI), 1); }, lin); cat.rotation.set(0, s.ry, 0); spot = n; room(s.ob); puff(b.clone().add(V(0, .02, 0)), 7, { r: .035, up: .12, v: .5, t: .5 }); sfx.puff(); await squash(.25, .14); W.catState = st; }
   async function catTrot(pts, sp = 2.1) { // springy little bounds along the floor
     W.catState = 'hop'; room(null); for (const [x, z] of pts) { const a = cat.position.clone(), d = Math.hypot(x - a.x, z - a.z), n = max(1, Math.round(d / .34)), r0 = cat.rotation.y, dr = C.ang(headFor(x - a.x, z - a.z) - r0); await tween(d / sp, q => { const u = q * n % 1, h = sin(u * PI); cat.position.set(lerp(a.x, x, q), .065 * h + a.y * (1 - q), lerp(a.z, z, q)); cat.rotation.y = r0 + dr * min(1, q * d / .3); cat.rotation.z = .16 * cos(u * PI) * .8; cat.body.scale.set(1 + .07 * h, 1 - .02 * h, 1); }, lin); } cat.rotation.z = 0; }
-  async function pet(line, mood = 'soft') { const p = cat.position; await reach('R', p.clone().add(V(.05, .22, .03)), { hold: .1, stay: 1, grip: 0 }); const p0 = p.clone().add(V(.02, .21, .03)); C.aim('R', () => p0.clone().add(V(.09 * sin(T() * 6), .01 * cos(T() * 12), 0)), 'down', 0); C.mood = 'joy'; sfx.purr(); for (let i = 0; i < 3; i++) { emote('heart', p.clone().add(V(-.05 + i * .1, .34, .1)), { d: 1.3 + i * .2 }); await wait(.34); } calmDown(); await wait(.2); await say(line, { mood }); }
+  async function pet(line, mood = 'soft') { const p = cat.position, away = hypot(C.pos.x - p.x, C.pos.z - p.z); if (away > .66) await go([lerp(p.x, C.pos.x, .60 / away), lerp(p.z, C.pos.z, .60 / away)], [p.x, p.z]); await reach('R', p.clone().add(V(.05, .22, .03)), { hold: .1, stay: 1, grip: 0 }); const p0 = p.clone().add(V(.02, .21, .03)); C.aim('R', () => p0.clone().add(V(.08 * sin(T() * 4.4), .008 * cos(T() * 8.8), 0)), 'down', 0); C.mood = 'joy'; sfx.purr(); for (let i = 0; i < 3; i++) { emote('heart', p.clone().add(V(-.05 + i * .1, .34, .1)), { d: 1.3 + i * .2 }); await wait(.34); } calmDown(); await wait(.2); await say(line, { mood }); }
 
   /* ---------- shared kitchen work ---------- */
   async function takeFlour(line) { const p = V(-2.36, .44, -1.68); await reach('R', p, { stay: 1 }); sfx.puff(); puff(p, 12, { r: .055, up: .6, v: .55 }); F.flour = 1; await pocket(item('flour')); calmDown(); ui(); say(line, { mood: 'smile' }); }
@@ -53,11 +56,10 @@ export function orders(k) {
   async function takeShelf(prop, n, line, x) { C.mood = 'focus'; await reach('R', V(x, 1.46, -1.96), { stay: 1, t: .6, ori: 'high' }); prop.visible = false; F[n] = 1; W.nudge(.9); C.rest(); await pocket(item(n)); C.look = null; ui(); say(line, { mood: 'joy' }).then(smile); }
   /* Tip something out over a spot. Its lip stays there while the rest swings up round it, held from the side it tips away from.
      side: 1 tips towards her right (left hand), -1 towards her left (right hand); up: how high the lip hangs over the spot */
-  const HIP = { L: () => rs(.212, .985, .05), R: () => rs(-.212, .985, .05) };
   function tipper(o, to, { side = 1, up = .08, max = 1.95, idle = 1 } = {}) {
     const n = side > 0 ? 'L' : 'R', h = C.hold(o, n), y = V(0, 1, 0), l = h.lip.x; h.lip.x = -side * l; let v = 0, dx = 0, dy = 0;
     h.at = () => { const u = 1 - clamp(v * max / 1.7); return to.clone().add(V(side * .10 * u + dx, up + .16 * u + dy, -.01).applyAxisAngle(y, C.yaw)); }; h.tip = (q, a = 0, b = 0) => { v = q; dx = a; dy = b; h.tilt.z = side * max * q; }; h.mouth = () => o.localToWorld(h.lip.clone()); h.n2 = side > 0 ? 'R' : 'L';
-    C.fit(to.clone().add(V(side * .16, up + .12, 0).applyAxisAngle(y, C.yaw))); C.look = to; C.hand[n].tw = 1; if (idle) C.aim(h.n2, HIP[h.n2], 'in', .15); return h;
+    C.fit(to.clone().add(V(side * .16, up + .12, 0).applyAxisAngle(y, C.yaw))); C.look = to; C.hand[n].tw = 1; if (idle) C.hip(h.n2); return h;
   }
   const putAway = async (h, n) => { const o = h.o, s = o.scale.x; await tween(.14, x => o.scale.setScalar(s * (1 - x) + .001)); C.drop(o); o.visible = false; o.scale.setScalar(s); C.free(n || h.n); };
   // tip something from the pocket out over a spot: a little wind-up, over it goes, a couple of taps to get the last out
@@ -96,9 +98,10 @@ export function orders(k) {
     C.free('R'); C.drop(o); await tween(.15, x => o.scale.setScalar(.9 * (1 - x) + .001)); o.visible = false; o.scale.setScalar(.9);
   }
   const door = async v => { sfx.creak(v); await tween(.45, x => { W.ovenDoor.rotation.x = 1.45 * (v ? x : 1 - x); }, v ? back : io); }, near = y => Math.round(y / PI) * PI;
-  const mitts = o => { for (const [n, s] of [['L', 1], ['R', -1]]) C.aim(n, () => o.position.clone().add(V(s * min(.2, o.hw), .02, .2)), 'in', .3); };
-  async function ovenIn(line) { const o = L(); C.mood = 'focus'; shot('oven'); await door(1); W.heatT = .6; C.tg.crouch = .20; C.tg.lean = .30; await wait(.25); const a = o.position.clone(), y0 = C.ang(C.yaw); C.carry = null; const f = t => V(lerp(a.x, OVEN.x, t), lerp(a.y, OVEN.y, min(1, t * 1.6)), lerp(a.z, OVEN.z, t * t * (3 - 2 * t))); mitts(o); await tween(.6, x => { o.position.copy(f(x)); o.rotation.set(0, lerp(y0, near(y0), min(1, x * 1.6)), 0); }); C.free(); C.rest(); o.rotation.y = 0; await door(0); F.tray = 'oven'; k.bake = 7; W.heatT = 1; ui(); shot(); say(line, { mood: 'joy' }).then(smile); }
-  async function ovenOut(line) { const o = L(); C.mood = 'joy'; shot('oven'); await door(1); puff(V(1.34, .75, -1.35), 14, { r: .08, up: .9, v: .4, t: 1.1 }); C.tg.crouch = .20; C.tg.lean = .30; mitts(o); await wait(.35); const a = o.position.clone(), b = rs(0, 1.02, .37), y0 = C.ang(C.yaw); await tween(.65, x => { o.position.set(lerp(a.x, b.x, x * x), lerp(a.y, b.y, sstep(.25, 1, x)), lerp(a.z, b.z, min(1, x * 1.25))); o.rotation.y = lerp(near(y0), y0, sstep(.5, 1, x)); }); C.free(); C.rest(); C.carry = { o, y: .95, z: .37, hw: o.hw }; W.heatT = .35; F.tray = 'baked'; await door(0); ui(); shot(); await say(line); smile(); }
+  // she stands at the corner of the open oven: one hand on the front edge of the tray, one on its side; u 0 to 1 walks them round to where she carries it
+  const mitts = (o, u) => { for (const [n, s] of [['L', 1], ['R', -1]]) C.aim(n, () => { const k = sstep(0, 1, u()), y = C.yaw; return o.position.clone().add(V(lerp(s > 0 ? o.hw * .30 : o.hw, s * o.hw * cos(y), k), .012, lerp(s > 0 ? .20 : .03, -s * o.hw * sin(y), k))); }, 'in', .35); };
+  async function ovenIn(line) { const o = L(); C.mood = 'focus'; shot('oven'); await door(1); W.heatT = .6; C.tg.crouch = .20; C.tg.lean = .30; await wait(.25); const a = o.position.clone(), y0 = C.ang(C.yaw); C.carry = null; const f = t => V(lerp(a.x, OVEN.x, t), lerp(a.y, OVEN.y, min(1, t * 1.6)), lerp(a.z, OVEN.z, t * t * (3 - 2 * t))); let u = 1; mitts(o, () => u); await tween(.7, x => { u = 1 - min(1, x * 1.8); o.position.copy(f(x)); o.rotation.set(0, lerp(y0, near(y0), min(1, x * 1.6)), 0); }); C.free(); C.rest(); o.rotation.y = 0; await door(0); F.tray = 'oven'; k.bake = 7; W.heatT = 1; ui(); shot(); say(line, { mood: 'joy' }).then(smile); }
+  async function ovenOut(line) { const o = L(); C.mood = 'joy'; shot('oven'); await door(1); puff(V(1.34, .75, -1.35), 14, { r: .08, up: .9, v: .4, t: 1.1 }); C.tg.crouch = .20; C.tg.lean = .30; let u = 0; mitts(o, () => u); await wait(.45); const a = o.position.clone(), b = rs(0, 1.02, .37), y0 = C.ang(C.yaw); await tween(.75, x => { u = clamp(x * 1.6 - .5); o.position.set(lerp(a.x, b.x, x * x), lerp(a.y, b.y, sstep(.25, 1, x)), lerp(a.z, b.z, min(1, x * 1.25))); o.rotation.y = lerp(near(y0), y0, sstep(.5, 1, x)); }); C.free(); C.rest(); C.carry = { o, y: .95, z: .37, hw: o.hw }; W.heatT = .35; F.tray = 'baked'; await door(0); ui(); shot(); await say(line); smile(); }
   const pickUp = async () => { F.tray = 'carry'; await lift(L(), L().hw, .95); ui(); };
   const slide = (o, x, z = o.position.z, d = .35) => { const a = o.position.clone(), b = V(x, a.y, z); return tween(d, q => o.position.lerpVectors(a, b, q)); };
   const vanish = async (o, r = 1) => { puff(o.position.clone().add(V(0, .07, 0)), 8, { r: .045, v: .5 }); sfx.puff(); await tween(.2, x => o.scale.setScalar(r * (1 - x) + .001)); o.visible = false; o.scale.setScalar(r); };
@@ -114,13 +117,13 @@ export function orders(k) {
   const base = {
     cat: { hands: () => 1, name: () => 'Pet Loaf', at: () => SPOT[spot].at, look: () => cat.position, box: () => { const p = cat.position; return [p.x + .02, p.y + .13, p.z, .55, .34, .36]; }, obj: cat, on: () => pet('Good Loaf.') },
     sack: { name: () => 'Flour sack', at: () => [-1.92, -1.33], look: () => V(-2.4, .4, -1.8), box: () => [-2.42, .23, -1.84, .60, .46, .42], obj: W.sack, on: () => say('The flour is already weighed out. For once I was organised.', { mood: 'soft' }) },
-    fridge: { hands: () => 1, name: () => 'Fridge', at: () => [2.80, -.98], look: () => V(2.5, 1.1, -1.9), box: () => [2.48, .92, -1.94, .88, 1.8, .72], obj: W.fridge, on: () => openFridge(() => say('Butter, eggs, one mystery jar. We do not open the mystery jar.', { mood: 'think' })) },
+    fridge: { hands: () => 1, name: () => 'Fridge', at: () => [2.76, -1.20], look: () => V(2.5, 1.1, -1.9), box: () => [2.48, .92, -1.94, .88, 1.8, .72], obj: W.fridge, on: () => openFridge(() => say('Butter, eggs, one mystery jar. We do not open the mystery jar.', { mood: 'think' })) },
     jar: { name: () => 'Shelves', at: () => [-.10, -1.33], look: () => V(-.1, 1.5, -2.1), box: () => [-.32, 1.68, -2.14, 1.9, .66, .3], on: () => say('Cardamom, nutmeg, and a jar labelled "not cinnamon".', { mood: 'think' }) },
     mixer: { name: () => 'Stand mixer', at: () => [.02, -.655], look: () => V(-.2, 1.05, -.1), box: () => [-.24, 1.06, -.1, .5, .5, .3], obj: W.mixer, on: () => say('She has earned a rest.', { mood: 'soft' }) },
     table: { name: () => 'Worktable', at: () => tableAt, look: () => t, box: () => [t.x, .93, t.z, .74, .26, .56], on: async () => { await turn(0); return say('This is where the magic goes.', { mood: 'soft' }); } },
-    oven: { name: () => 'Oven', at: () => [2.06, -1.02], look: () => V(1.40, .6, -1.86), box: () => [1.34, .55, -1.86, 1.08, 1.02, .8], obj: W.oven, on: () => say('Preheated since five. So was I.', { mood: 'soft' }) },
+    oven: { name: () => 'Oven', at: () => [2.03, -1.20], look: () => V(1.40, .6, -1.86), box: () => [1.34, .55, -1.86, 1.08, 1.02, .8], obj: W.oven, on: () => say('Preheated since five. So was I.', { mood: 'soft' }) },
     boxes: { name: () => 'Delivery boxes', at: () => [3.28, -1.0], look: () => V(3.7, .6, -1.7), box: () => [3.70, .44, -1.68, 1.05, .92, .6], obj: W.boxes, on: () => say('No deliveries on this one. It stays right here.', { mood: 'soft' }) },
-    door: { name: () => 'Go outside', at: () => [-3.62, -1.22], look: () => V(-3.65, 1.3, -2.3), box: () => [-3.65, 1.05, -2.26, .98, 2.1, .2], obj: W.door, hands: () => F.tray !== 'box', on: () => rideOffer(true) },
+    door: { name: () => 'Go outside', at: () => [-3.62, -1.34], look: () => V(-3.65, 1.3, -2.3), box: () => [-3.65, 1.05, -2.26, .98, 2.1, .2], obj: W.door, hands: () => F.tray !== 'box', on: () => rideOffer(true) },
     map: { name: () => F.tray === 'box' ? 'Deliver the rolls' : 'Town map', at: () => F.tray === 'box' ? base.door.at() : [2.95, -1.05], look: () => F.tray === 'box' ? base.door.look() : V(3.7, 1.8, -2.3), box: () => [3.70, 1.86, -2.24, 1.24, .94, .12], hands: () => F.tray !== 'box', on: () => F.tray === 'box' ? rolls.H.door.on() : rideOffer(false) },
     board: { name: () => 'Chalkboard: change the order', at: () => [-.9, -1.3], look: () => V(-.32, 2.5, -2.3), box: () => [-.32, 2.54, -2.26, 1.62, .74, .1], obj: W.boardG, async on() { await k.board(); } },
     window: { name: () => 'Morning', at: () => [-1.55, -1.1], look: () => V(-2.3, 1.9, -2.6), box: () => [-2.3, 1.86, -2.28, 1.5, 1.3, .08], async on() { C.mood = 'soft'; await say('The street is still asleep. I like it best like this.', { mood: 'soft' }); } },
@@ -219,6 +222,12 @@ export function orders(k) {
     C.mood = 'joy'; home(); shot(free ? null : 'home'); k.cut();
     sfx.bell(); W.bellV = 5; await wait(.05); await k.fade(0, .45);
   }
+  // out for eggs, strawberries and candles, and home again without the cat finding out. Brings all three back
+  async function errands() {
+    C.mood = 'smile'; await reach('L', V(-3.36, 1.0, -2.12), { grip: .7, t: .4, stay: 1 }); sfx.bell(); W.bellV = 6; C.free(); C.rest(); C.look = null; await shopDoor(1); C.go([[-3.63, -2.05], [-3.63, -2.7]]); await wait(.55); await k.fade(1, .35); C.stop();
+    const t = W.town ||= town(k), was = C.root.visible; setVis(true); const m = t.errand(); shot(m.cam); k.cut(); await wait(.05); await k.fade(0, .45); await m.arrive(); await G.play(m.shop()); await m.thanks(); await G.play(m.sneak()); await m.home(); await k.fade(1, .4); if (!was) C.root.visible = true; t.leave();
+    W.door.rotation.y = 0; C.place(-3.20, -1.05, .55); C.mood = 'joy'; F.shop = F.eggs = F.berry = F.candle = 1; k.O.sync(); ui(); shot(); k.cut(); sfx.bell(); W.bellV = 5; await wait(.05); await k.fade(0, .45); await say('How did he get home before me? Never mind. We bake.', { mood: 'joy' }); smile();
+  }
   const shopDoor = v => tween(.55, x => { W.door.rotation.y = -1.7 * (v ? x : 1 - x); }, v ? back : io);
   async function finish(line, o = {}) { sfx.tada(); for (let i = 0; i < 8; i++) emote('star', headP().add(V((Math.random() - .5) * 1.2, Math.random() * .5, .2)), { s: .10 + Math.random() * .1, d: 1.2 + Math.random() }); await cheer('complete'); if (!o.still) await twirl(); await say(line, { mood: 'joy' }); smile(); await k.finish(); }
 
@@ -226,23 +235,22 @@ export function orders(k) {
   const tinsAt = ['iced', 'dressed', 'gone'], litAt = V(t.x - .04, 1.22, t.z + .34), homeOf = o => o.home;
   const cake = {
     title: 'Birthday cake', board: 'birthday cake', menu: ['Birthday cake', 'For someone small. Act natural.'], load: () => W.tins, used: tinsAt,
-    intro: 'It is Loaf\'s birthday. Act natural. We need a cake.', get end() { return ['Happy birthday, Loaf', `One cake, ${({ 1: 'one candle', 3: 'three candles', 7: 'seven candles' })[F.age] || 'five candles'}, no idea how old he is.`]; }, pic: () => { const f = v => W.cake.candles.forEach(c => { c.flame.visible = v; }); W.cake.show(2, 1, 1); f(true); return { o: W.cake, undo: () => f(false), h: .335, el: .3 }; },
-    start: () => ({ eggs: 0, berry: 0, candle: 0, mix: 0, fro: '', gla: '', rose: [], berAt: [], canAt: [], age: 5 }),
-    steps: [['Get the eggs', () => F.eggs > 0], ['Whisk the batter', () => F.mix > 0], ['Bake two sponges', () => ['baked', 'cool', ...tinsAt].includes(F.tray)], ['Stack and frost', () => tinsAt.includes(F.tray)], ['Add the strawberries', () => F.berry > 1], ['Add the candles', () => F.candle > 1], ['Make it dark, light up', () => F.done > 0]],
-    goal: () => !F.eggs ? 'fridge' : !F.mix ? 'mixer' : ({ raw: 'table', carry: 'oven', oven: F.berry ? F.candle ? 'oven' : 'jar' : 'window', ready: 'oven', baked: 'table', cool: 'table', iced: F.berry === 1 || F.candle === 1 ? 'table' : !F.berry ? 'window' : 'jar', dressed: !F.la ? 'lampA' : !F.lb ? 'lampB' : !F.cur ? 'window' : 'table' })[F.tray],
+    intro: 'It is Loaf\'s birthday, and we are out of eggs. Act natural.', get end() { return ['Happy birthday, Loaf', `One cake, ${({ 1: 'one candle', 3: 'three candles', 7: 'seven candles' })[F.age] || 'five candles'}, no idea how old he is.`]; }, pic: () => { const f = v => W.cake.candles.forEach(c => { c.flame.visible = v; }); W.cake.show(2, 1, 1); f(true); return { o: W.cake, undo: () => f(false), h: .335, el: .3 }; },
+    start: () => ({ shop: 0, eggs: 0, berry: 0, candle: 0, mix: 0, fro: '', gla: '', rose: [], berAt: [], canAt: [], age: 5 }),
+    steps: [['Nip to the grocer\'s', () => F.shop > 0], ['Whisk the batter', () => F.mix > 0], ['Bake two sponges', () => ['baked', 'cool', ...tinsAt].includes(F.tray)], ['Stack and frost', () => tinsAt.includes(F.tray)], ['Add the strawberries', () => F.berry > 1], ['Add the candles', () => F.candle > 1], ['Make it dark, light up', () => F.done > 0]],
+    goal: () => !F.shop ? 'door' : !F.mix ? 'mixer' : ({ raw: 'table', carry: 'oven', oven: 'oven', ready: 'oven', baked: 'table', cool: 'table', iced: 'table', dressed: !F.la ? 'lampA' : !F.lb ? 'lampB' : !F.cur ? 'window' : 'table' })[F.tray],
     sync() {
-      F.done ? putCat('table', 'awake') : putCat('saucer', 'awake'); W.hat.visible = !!F.done; W.hat.scale.setScalar(1); W.pin.visible = false; W.pot.visible = true; W.pot.fruit.forEach(b => { b.visible = !F.berry; }); W.candleBox.visible = !F.candle;
+      F.done ? putCat('table', 'awake') : putCat('saucer', 'awake'); W.hat.visible = !!F.done; W.hat.scale.setScalar(1); W.pin.visible = false; W.trug.visible = !!F.shop;
       placeLoad(); const on = tinsAt.includes(F.tray), ck = W.cake; ck.cream(F.fro); ck.drip(F.gla); ck.pipe(F.rose); ck.age = F.age; ck.lay(ck.berries, F.berAt); ck.lay(ck.candles, F.canAt); W.cake.visible = on; W.cake.scale.setScalar(1); W.cake.position.copy(t); W.cake.show(on ? 2 : 0, F.berry > 1, F.candle > 1); W.litAt.copy(litAt);
     },
     lamp() { if (F.tray === 'dressed') { if (dark()) say('Dark enough. Now, a match.', { mood: 'joy' }).then(smile); else if (F.la && F.lb) say('Now the curtains.', { mood: 'soft' }).then(smile); } },
     H: {
       cat: { name: () => F.done ? 'Pet the birthday cat' : 'Loaf, suspicious', on: () => pet(F.done ? 'Another year fluffier.' : 'Nothing going on here, birthday boy. Nothing at all.') },
-      fridge: { on: () => openFridge(async () => { if (F.eggs) return say('Butter, milk, one mystery jar. We do not open the mystery jar.', { mood: 'think' }); C.mood = 'think'; await wait(.25); await reach('R', V(2.42, 1.36, -1.84), { stay: 1, t: .5, ori: 'high' }); F.eggs = 1; C.rest(); await pocket(item('eggs')); calmDown(); ui(); say('Three eggs. All local. I know the chickens.', { mood: 'smile' }); }) },
-      jar: { hands: () => !F.candle, name: () => F.candle ? 'Shelves' : 'Birthday candles', at: () => F.candle ? [-.10, -1.33] : [.42, -1.33], look: () => F.candle ? base.jar.look() : V(.48, 1.45, -2.1), obj: W.candleBox, box: () => F.candle ? base.jar.box() : [.485, 1.46, -2.10, .24, .26, .3], on: () => F.candle ? base.jar.on() : takeShelf(W.candleBox, 'candle', 'Five candles. He will not count them.', .47) },
+      fridge: { on: () => openFridge(() => say(F.shop ? 'Butter, milk, one mystery jar. We do not open the mystery jar.' : 'Not one egg. To the grocer\'s, then.', { mood: 'think' })) },
       mixer: { want: ['eggs'], async on() {
-        if (F.mix) return base.mixer.on(); if (F.eggs !== 1) return say('Flour, sugar, butter: in. Eggs: not in. Fridge.', { mood: 'think' });
+        if (F.mix) return base.mixer.on(); if (F.eggs !== 1) return say('Flour, sugar, butter: in. Eggs: at the grocer\'s.', { mood: 'think' });
         const bowl = await mix(async b => {
-          const e = W.egg, up = b.clone().add(V(.13, .20, -.05)), rim = b.clone().add(V(.115, .035, -.05)), p = up.clone(), fresh = () => { e.visible = true; e.scale.setScalar(1.15); C.hold(e, 'L', { at: () => p }); C.hand.L.tw = 1; }; C.look = b; C.aim('R', HIP.R, 'in', .15); fresh(); C.fit(p); await wait(.42);
+          const e = W.egg, up = b.clone().add(V(.13, .20, -.05)), rim = b.clone().add(V(.115, .035, -.05)), p = up.clone(), fresh = () => { e.visible = true; e.scale.setScalar(1.15); C.hold(e, 'L', { at: () => p }); C.hand.L.tw = 1; }; C.look = b; C.hip('R'); fresh(); C.fit(p); await wait(.42);
           await G.swing({ id: 'eggs', text: 'Crack it: click when the egg taps the rim', n: 3, zone: [.72, 1], at: () => rim, speed: i => 3.6 + i * 1.3, on: v => { p.lerpVectors(up, rim, v); }, miss: () => sfx.tick(), async hit(i) {
             const a0 = p.clone(); await tween(.05, x => p.lerpVectors(a0, rim, x)); sfx.crack(); puff(rim, 3, { r: .018, c: '#fff0da', t: .4 }); await tween(.16, x => p.lerpVectors(rim, up, x)); const y = W.yolk, a = e.position.clone(), f = b.clone().add(V(0, -.05, 0)); C.drop(e); e.visible = false; y.visible = true; y.scale.setScalar(1); await tween(.22, x => { y.position.lerpVectors(a, f, x); y.position.y = lerp(a.y, f.y, x * x); y.scale.set(1 - .15 * x, 1 + .35 * x, 1 - .15 * x); }, lin); y.visible = false; sfx.splat(); puff(b, 5, { r: .028, c: '#ffc95c', up: .5, v: .3, t: .5 }); if (i < 2) { fresh(); await wait(.12); }
           } }); F.eggs = 2; ui(); });
@@ -253,12 +261,11 @@ export function orders(k) {
         if (F.tray === 'cool') return frost(); if (F.tray === 'iced') return decorate(); if (F.tray === 'dressed') return dark() ? party() : say(F.la || F.lb || F.cur ? 'Darker. Lamps off, curtains shut.' : 'Too bright for candles. Lamps off, curtains shut.', { mood: 'think' });
         if (F.done) return say('He licked the frosting and left the rest to me. Ideal.', { mood: 'joy' }); return say('Cake goes here. First, the mixer.', { mood: 'soft' });
       } },
-      oven: ovenLines({ put: 'Bake the sponges', take: 'Take the sponges out', in: 'Seven seconds. Time for berries and candles.', out: 'Golden. Springy. Table!', idle: () => F.done ? 'Off duty. So am I.' : 'Preheated since five. So was I.' }),
-      window: { hands: () => !F.berry, name: () => !F.berry ? 'Strawberries' : F.tray === 'dressed' ? F.cur ? 'Open the curtains' : 'Close the curtains' : 'Morning', at: () => !F.berry || F.tray === 'dressed' ? [-2.24, -1.355] : base.window.at(), look: () => V(-2.28, 1.3, -2.3), obj: () => F.berry ? null : W.pot, box: () => F.berry ? base.window.box() : [-2.28, 1.36, -2.10, .42, .5, .3], async on() {
-        if (!F.berry) { C.mood = 'joy'; const fr = W.pot.fruit; for (const [i, b] of [...fr.entries()].slice(0, 5)) { const p = b.getWorldPosition(V()); await reach(i % 2 ? 'L' : 'R', p.add(V(0, .03, .03)), { stay: 1, t: i ? .2 : .5, hold: .02, grip: .7 }); b.visible = false; sfx.pop(i); puff(p, 2, { r: .014, c: '#6ba657', t: .4 }); C.free(i % 2 ? 'L' : 'R'); } F.berry = 1; C.rest(); await pocket(item('berry')); calmDown(); ui(); say('One for the cake, one for— no. All for the cake.', { mood: 'joy' }).then(smile); return; }
-        if (F.tray !== 'dressed') return base.window.on(); const to = F.cur ? 0 : 1; C.mood = 'focus'; C.tg.lean = .42; for (const [n, s] of [['L', -1], ['R', 1]]) C.aim(n, () => V(WIN.x + s * clamp(W.edge() - .02, .05, .52), 1.62, -2.0), 'in', .75); await wait(.4); sfx.whoosh(); F.cur = to; lights(); await wait(.8); calmDown(); ui(); await turn(.6); if (dark()) await say('Dark enough. Now, a match.', { mood: 'joy' }); else await say(to ? 'Cosy. Now the lamps.' : 'And morning again.', { mood: 'soft' }); smile();
+      oven: ovenLines({ put: 'Bake the sponges', take: 'Take the sponges out', in: 'Seven seconds. Plenty of time to look innocent.', out: 'Golden. Springy. Table!', idle: () => F.done ? 'Off duty. So am I.' : 'Preheated since five. So was I.' }),
+      window: { name: () => F.tray === 'dressed' ? F.cur ? 'Open the curtains' : 'Close the curtains' : 'Morning', at: () => F.tray === 'dressed' ? [-2.24, -1.355] : base.window.at(), look: () => V(-2.28, 1.3, -2.3), box: () => base.window.box(), async on() {
+        if (F.tray !== 'dressed') return base.window.on(); const to = F.cur ? 0 : 1; C.mood = 'focus'; C.tg.lean = .42; for (const [n, s] of [['L', -1], ['R', 1]]) C.aim(n, () => V(WIN.x + s * clamp(W.edge() - .02, .05, .52), 1.62, -2.0), 'in', .75); await wait(.4); F.cur = to; lights(); if (to) { sfx.pop(5); await wait(.2); sfx.pop(3); await wait(.08); } sfx.whoosh(); await wait(.9); calmDown(); if (!to) sfx.pop(4); ui(); await turn(.6); if (dark()) await say('Dark enough. Now, a match.', { mood: 'joy' }); else await say(to ? 'Cosy. Now the lamps.' : 'And morning again.', { mood: 'soft' }); smile();
       } },
-      boxes: {},
+      boxes: {}, door: { name: () => F.shop ? 'Go outside' : 'Out to the grocer\'s', on: () => F.shop ? rideOffer(true) : errands() },
     },
   };
   async function frost() {
@@ -283,10 +290,9 @@ export function orders(k) {
       ck.turn.rotation.y -= dt * 1.25; G.mark(spot, .62 + min(1, next() / S) * 1.4); if (m.hit && at.length < 8) { const a = here(), i = at.length ? Math.round(mod(a - at[0]) / S) % 8 : 0; if (used[i]) { bad++; sfx.no(); } else { used[i] = 1; if (at.length) er += abs(G.wrap(a - at[0] - i * S)) / (S / 2); const r = ck.roses[at.length]; at.push(r3(a)); r.position.copy(ck.ring(a)); sfx.pop(at.length); pop(r, 1, .18); tween(.2, x => { b.tip.y = spot.y + .05 * (1 - sin(x * PI)); b.set(); }); } } return at.length >= 8;
     }, score: () => 1.08 - er / 7 * .9 - bad * .06, bot: () => [...G.scr(spot), next() < .03] }); F.rose = at;
     await wait(.15); await b.done(); const a = G.wrap(ck.turn.rotation.y); tween(.5, x => { ck.turn.rotation.y = a * (1 - x); });
-    F.tray = 'iced'; ui(); shot(); await cheer(); await say(F.berry === 1 && F.candle === 1 ? 'Now the berries and the candles.' : F.berry === 1 ? 'Berries on top. Candles are on the shelf.' : 'It needs strawberries. There is a pot on the windowsill.', { mood: 'joy' }); smile();
+    F.tray = 'iced'; ui(); shot(); await cheer(); await say('Now the berries and the candles.', { mood: 'joy' }); smile();
   }
   async function decorate() {
-    if (F.berry !== 1 && F.candle !== 1) return say(!F.berry ? 'Naked. Needs strawberries, from the windowsill.' : 'Needs candles. They live on the shelf.', { mood: 'think' });
     const ck = W.cake, top = t.y + .088 + ck.topY; shot('over'); C.mood = 'focus'; C.tg.lean = .22; ck.turn.rotation.y = 0;
     for (const [n, s] of [['berry', 1.12], ['candle', 1]]) {
       if (F[n] !== 1) continue; const candle = n === 'candle'; if (candle) { C.mood = 'joy'; ck.lay(ck.candles); const num = v => `<svg viewBox="0 0 44 44" aria-hidden="true"><text x="22" y="37" text-anchor="middle" font-size="40" font-weight="800" fill="#f15f1b" stroke="#4a2212" stroke-width="5" paint-order="stroke">${v}</text></svg>`; F.age = ck.age = +await G.choose({ ask: 'How old is Loaf, probably?', list: [['1', 'Still tiny', num(1)], ['3', 'Bouncy', num(3)], ['5', 'Wise', num(5)], ['7', 'Loafier', num(7)]], on: id => ck.candles.forEach((o, i) => { o.visible = i < +id; o.position.copy(o.home); o.scale.setScalar(1); }) }); ck.candles.forEach(o => { o.visible = false; }); C.mood = 'focus'; }
@@ -297,7 +303,7 @@ export function orders(k) {
       }, bot: () => { const o = list[min(i, list.length - 1)], w = ck.turn.localToWorld(o.home.clone()).setY(top); return [...G.scr(w), hypot(q.x - w.x, q.z - w.z) < .010]; } });
       F[candle ? 'canAt' : 'berAt'] = at; ck.lay(list, at); C.free(); C.drop(h); h.visible = false; F[n] = 2; ui();
     }
-    calmDown(); shot(); if (F.berry > 1 && F.candle > 1) { F.tray = 'dressed'; ui(); await say('Perfect. But candles want the dark. Lamps, curtains.', { mood: 'joy' }); } else await say(F.berry > 1 ? 'Now candles. They are on the shelf.' : 'Now strawberries, from the windowsill.', { mood: 'joy' }); smile();
+    calmDown(); shot(); F.tray = 'dressed'; ui(); await say('Perfect. But candles want the dark. Lamps, curtains.', { mood: 'joy' }); smile();
   }
   async function party() {
     const ck = W.cake; shot('cake'); C.mood = 'focus'; const m = W.match; m.visible = true; m.scale.setScalar(1); const mh = C.hold(m, 'R', { at: V(t.x - .25, 1.36, t.z - .20) }); C.hand.R.tw = 1; sfx.match(); W.litT = .22; W.litAt.copy(litAt); await wait(.5); C.tg.lean = .20;
@@ -368,7 +374,8 @@ export function orders(k) {
     shot('cake'); C.mood = 'focus'; C.tg.lean = .24; const P = W.panels, h = W.house; vanish(W.pin); h.ice(F.ice); h.strip(); sfx.whoosh(); await slide(P, .33, -.10); h.show(0); h.rotation.set(0, 0, 0); h.position.set(.90, t.y, t.z); await pop(h); sfx.pop(2); await tween(.3, x => { h.rotation.y = .42 * x; });
     /* drag each piece onto its glowing outline */
     const gm = new THREE.MeshBasicMaterial({ color: '#fff3d6', transparent: true, opacity: .4, depthWrite: false }), ghost = new THREE.Mesh(P.bits[0].mesh.geometry, gm), order = [1, 4, 5, 0, 2, 3], w = V(), wq = new THREE.Quaternion(), rest = V(t.x - .06, 1.16, t.z + .10), off = [0, 0]; h.add(ghost); let n = 0, o = null, grab = 0, drops = 0, tb = 0, s0 = 1, start = [0, 0]; const homeW = () => h.localToWorld(o.home.clone().add(V(0, 0, 0))), body = p => G.scr(p), put = () => { o.position.copy(h.worldToLocal(w.clone())); };
-    C.aim('L', () => o ? h.localToWorld(o.position.clone()).add(V(.05, .13, -.06)) : rest, 'down', .5); C.aim('R', () => o ? h.localToWorld(o.position.clone()).add(V(-.05, .13, -.06)) : rest, 'down', .5);
+    // both hands on the piece while it is in front of her; out to the side the near hand takes it and the other steadies her on the table
+    for (const [n, s] of [['L', 1], ['R', -1]]) C.aim(n, () => { const p = o ? h.localToWorld(o.position.clone()) : rest.clone(), k = sstep(.10, .26, -s * (p.x - C.pos.x)); return p.add(V(s * .05, .13, -.06)).lerp(V(C.pos.x + s * .24, t.y + .032, t.z - .12), k); }, 'down', .5);
     await G.play({ id: 'build', text: 'Drag each piece onto its outline', icon: 'draw', hud: () => ({ v: n / 6 }), step(p, dt) {
       if (n > 5) return true; if (!o) { const i = order[n], b = P.bits[i]; o = h.bits[i]; b.getWorldPosition(w); b.getWorldQuaternion(wq).premultiply(h.quaternion.clone().invert()); s0 = b.scale.x; b.visible = false; o.visible = true; o.quaternion.copy(wq); o.scale.setScalar(s0); put(); ghost.geometry = o.mesh.geometry; ghost.position.copy(o.home); ghost.quaternion.copy(o.hq); ghost.visible = true; grab = tb = 0; const a = w.clone(); sfx.pop(n); G.lock(tween(.28, x => { w.lerpVectors(a, rest, x); w.y += .06 * sin(x * PI); put(); o.quaternion.slerpQuaternions(wq, o.hq, x * .55); o.scale.setScalar(lerp(s0, .9, x)); }).then(() => { start = body(w); })); return false; }
       tb += dt; gm.opacity = .34 + .16 * sin(T() * 6); const H = homeW(), at = body(w); if (p.hit) { grab = 1; const far = hypot(p.x - at[0], p.y - at[1]) > 130; off[0] = far ? 0 : p.x - at[0]; off[1] = far ? 0 : p.y - at[1]; } if (!p.down && grab) { grab = 0; drops++; }
@@ -466,7 +473,8 @@ export function orders(k) {
     await tween(.5, x => { cat.position.x = -1.66 + .10 * x; cat.position.y = .02 * sin(x * PI * 3) ** 2; }); for (let i = 0; i < 3; i++) { await tween(.22, x => { cat.head.position.x = .165 + .035 * sin(x * PI); }); sfx.pop(6); } await wait(.3); emote('heart', cat.position.clone().add(V(.15, .4, .1)), { s: .2 }); sfx.purr(); C.mood = 'joy'; await wait(.9); W.catYaw = null; W.catState = 'sleep'; await squash(.4, .1); for (let i = 0; i < 2; i++) { emote('z', cat.position.clone().add(V(.2, .25, .1)), { s: .1, d: 2 }); await wait(.5); emote('z', gift.clone().add(V(.18, .28, .1)), { s: .1, d: 2 }); await wait(.4); } F.done = 1; ui(); await wait(.3); await say('Same energy.', { mood: 'joy' }); shot('pair'); await finish('Two loaves. One of them is edible.');
   }
 
-  return { base, list: { rolls, cake, ginger, bread }, lights, defaults() { // everything back in its cupboard before an order lays out its own things
+  const hidden = secrets(k); Object.assign(base, hidden.slots);
+  return { base, secrets: hidden, list: { rolls, cake, ginger, bread }, lights, defaults() { // everything back in its cupboard before an order lays out its own things
     doughColor(); for (const o of [W.dough, W.sheet, W.pipe, W.crate, W.kbag, W.batter, W.tray, W.pack, ...W.extra, ...Object.values(it)]) o.visible = false; W.dough.scale.setScalar(1); W.dough.rotation.set(0, 0, 0); W.blob.scale.setScalar(1); W.milk.visible = W.jar.visible = W.pin.visible = W.saucer.visible = true; W.milkDisc.scale.setScalar(.01); W.hat.visible = false; W.ovenDoor.rotation.x = W.fridgeDoor.rotation.y = W.door.rotation.y = 0; W.heatT = .12; W.snowT = 0; W.litT = 0; C.face.flour = 0; C.carry = null; C.held = []; C.free(); C.rest(); C.look = null; C.act = null; k.pins(0); lights();
   } };
 }

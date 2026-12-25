@@ -13,9 +13,10 @@ const names = [
   'tick', 'click', 'knock', 'brush', 'powder', 'splat', 'shake', 'crack', 'match',
   'motor', 'honk', 'quack', 'ding', 'bell', 'key', 'tada', 'wings', 'parcel', 'icing',
   'square', 'crowd', 'van', 'wheels', 'ducklings',
+  'whistle', 'kettle', 'squeak', 'boing', 'burst', 'splash',
   'hello0', 'hello1', 'hello2', 'hello3', 'thanks0', 'thanks1', 'thanks2', 'thanks3',
 ];
-let ctx, master, music, motor, icing, stirring = false, on = true, left = false;
+let ctx, master, music, motor, icing, stirring = false, on = true, left = false, level = .32;
 const vary = () => .96 + Math.random() * .08;
 
 async function load(name) {
@@ -23,7 +24,7 @@ async function load(name) {
     const res = await fetch(new URL('../audio/' + name + '.mp3', import.meta.url));
     if (!res.ok) throw Error(res.statusText);
     clips[name] = await ctx.decodeAudioData(await res.arrayBuffer());
-    if (name === 'morning') music = loop(name, .32);
+    if (name === 'morning') music = loop(name, level);
     if (name === 'motor' && stirring) startMixer();
   } catch (error) {
     console.warn('Could not load bakery audio', name, error);
@@ -68,7 +69,7 @@ function hush(duration) {
   const t = ctx.currentTime;
   music.gain.cancelScheduledValues(t);
   music.gain.setTargetAtTime(.07, t, .04);
-  music.gain.setTargetAtTime(.32, t + duration, .28);
+  music.gain.setTargetAtTime(level, t + duration, .28);
 }
 
 function startMixer() {
@@ -233,4 +234,15 @@ export const sfx = {
   note(n, d = .5) { hush(d); play('key', .77, 2 ** ((n - 84) / 12), d * 1.18); },
   star(i) { play('key', .62, 2 ** (([76, 79, 84][i] - 84) / 12), .69); },
   tada() { hush(1.3); play('tada', .7); },
+  whistle() { play('whistle', .42); },
+  kettle() { play('kettle', .4); },
+  squeak() { play('squeak', .46, vary()); },
+  boing() { play('boing', .6, vary()); },
+  burst() { play('burst', .72, vary()); },
+  splash() { play('splash', .58, vary()); },
+  // The kitchen radio is a volume knob for the backing track.
+  radio(v) {
+    level = v ? .56 : .32;
+    if (music) music.gain.setTargetAtTime(level, ctx.currentTime, .25);
+  },
 };

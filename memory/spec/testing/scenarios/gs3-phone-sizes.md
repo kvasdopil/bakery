@@ -9,7 +9,7 @@ Status: Active (2026-12-25)
 
 ## Action
 
-1. Look at the start page, the room, one mini-game, one choice and the chalkboard menu.
+1. Look at the start page, the room, one mini-game, one choice, one easter egg's close-up and the chalkboard menu.
 2. Walk to the door, then to the boxes at the other end of the room.
 
 ## Assertions

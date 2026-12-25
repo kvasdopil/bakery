@@ -21,11 +21,14 @@ Related documents:
 | `clove.js` | Clove: body, face, walking, reaching, holding |
 | `bakery.js` | The room, furniture, basic props and the cat |
 | `decor.js` | The details that make the room lived in: bunting, clock, utensils, fairy lights, rug, lamp glow |
+| `pictures.js` | Drawings and photos for walls, fridge and frames, painted on canvas |
+| `secrets.js` | The easter eggs of each order: shape, states, close-up |
 | `bakes.js` | What the other orders need: cake, gingerbread house, cat loaf and their tools |
 | `flavours.js` | Everything the player can choose, with colours and little pictures |
 | `play.js` | The mini-game engine: pointer, card, choices, stars, the bot |
 | `orders.js` | The four orders: steps, flags, scripts, lines |
 | `town.js` | The town, the bike and the ride |
+| `market.js` | The greengrocer, the basket and the grocery trip on foot |
 | `audio.js` | Playback of music and effects from `audio/` |
 | `game.js` | The main loop, camera, picking, speech, particles, the chalkboard menu |
 
@@ -51,6 +54,8 @@ The title screen shows the game title, Start baking and the speaker button. It l
 Hiding the tab suspends the audio clock with the game. The backing track drops
 in volume for timing ticks and individual sung or collected notes.
 
+The kitchen radio is an easter egg that turns the backing track up; `sfx.radio(0)` returns it to its usual level.
+
 Use `sfx.powder(duration)` for dry ingredients and `sfx.pour()` for liquid.
 The mixer runs until `sfx.mixer(0)`, including when the player mutes mid-stir.
 
@@ -59,6 +64,6 @@ batter tasting, idle musical notes and celebrations can trigger a short vocal cl
 The title screen stays voice-free. Reactions are at least 2.5 seconds apart,
 alternate takes when available and follow the speaker button.
 
-The [delivery ride](../domain/delivery-ride.md) opens a separate outdoor mix
+The [delivery ride](../domain/delivery-ride.md) and the [grocery trip](../domain/grocery-trip.md) open a separate outdoor mix
 on entry and fades it out on exit. The town supplies distances and speed ten
 times per second. Web Audio smooths gain, stereo position and playback rate.

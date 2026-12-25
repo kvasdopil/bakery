@@ -19,3 +19,7 @@ Web Audio can still vary pitch and control timing without generating tones.
 The clips add about 1.3 MB to the download. The game can run while they load.
 When replacing clips, check the loop boundary on morning.mp3 and motor.mp3,
 keep key.mp3 tuned to C6, and trim silence before impacts.
+
+whistle, kettle, squeak, boing, burst and splash were not made with Sound. They
+were rendered offline from oscillators and noise, at the loudness of the other
+clips. Sound takes under the same names can replace them without a code change.

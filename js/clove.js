@@ -36,17 +36,23 @@ const legF = (x, y, z, s) => {
 };
 const trousers = (x, y, z) => smax(smin(ell(x, y, z, 0, .800, -.008, .148, .104, .118), min(legF(x, y, z, 1), legF(x, y, z, -1)), .045), .135 - y, .010);
 const legR = (s, th, y) => { const xc = s * lerp(.076, .094, clamp((.76 - y) / .62)); let r = .2; for (let i = 0; i < 60; i++) { const d = legF(xc + sin(th) * r, y, cos(th) * r, s); if (d < .0006) break; r -= d * .8; } return V(xc + sin(th) * r, y, cos(th) * r); };
+// Seen from the side: a round forehead, a dip at the eyes, a small turned-up nose, soft lips, a rounded chin set just behind them, and a jaw that climbs to the ear.
 const skull = (x, y, z) => {
-  let d = ell(x, y, z, 0, .03, -.012, .177, .188, .182);
-  d = smin(d, ell(x, y, z, 0, -.078, .026, .147, .122, .134), .08);
-  d = smin(d, sph(x, y, z, 0, -.158, .078, .042), .08);
-  const ax = abs(x); return smin(d, smin(sph(ax, y, z, .086, -.066, .086, .068), sph(ax, y, z, .070, -.118, .064, .060), .05), .05);
+  let d = ell(x, y, z, 0, .03, -.012, .177, .188, .180);
+  d = smin(d, ell(x, y, z, 0, -.070, .020, .147, .118, .130), .08);
+  d = smin(d, ell(x, y, z, 0, -.153, .104, .046, .039, .047), .050);        // chin
+  const ax = abs(x); d = smin(d, smin(sph(ax, y, z, .085, -.064, .082, .068), sph(ax, y, z, .068, -.112, .064, .057), .05), .05);  // cheeks
+  return smax(d, -(y + .197 - min((.100 - z) * .56, .088)) * .87, .045);     // under the jaw
 };
 const headF = (x, y, z) => {
   const ax = abs(x); let d = skull(x, y, z);
-  let e = ell(ax, y, z, .182, -.036, -.004, .026, .050, .040); e = smax(e, -ell(ax, y, z, .208, -.032, .008, .018, .030, .022), .01); d = smin(d, e, .018);
-  return smin(d, smin(sph(x, y, z, .0, -.044, .184, .0225), cap(x, y, z, [0, -.036, .180], [0, .012, .163], .013, .008), .02), .016);
+  d = smax(d, -ell(x, y, z, 0, -.002, .224, .090, .032, .062), .030);       // the dip between brow and nose
+  d = smin(d, smin(ell(x, y, z, 0, -.0875, .150, .035, .0125, .0190), ell(x, y, z, 0, -.1165, .1455, .029, .0125, .0190), .010), .022);   // lips
+  const n = smin(smin(ell(x, y, z, 0, -.0420, .1820, .0200, .0185, .0205), sph(ax, y, z, .0128, -.0490, .1720, .0112), .014), cap(x, y, z, [0, .012, .1505], [0, -.030, .1790], .0090, .0125), .026);
+  return smin(d, n, .020);
 };
+// ears are their own shape, so they get an outline: a rim, a hollow and a lobe
+const earF = (x, y, z) => { let d = smin(ell(x, y, z, .186, -.030, -.008, .0185, .047, .035), sph(x, y, z, .183, -.074, .004, .0150), .020); d = smax(d, -ell(x, y, z, .212, -.028, .001, .0200, .031, .0215), .008); return smin(d, cap(x, y, z, [.188, -.010, -.012], [.189, -.046, -.004], .0052), .008); };
 const capF = (x, y, z) => ell(x, y, z, 0, .036, -.022, .199, .209, .199);
 
 const project = (f, p, off) => { const e = .002; for (let i = 0; i < 8; i++) { const n = grad(f, p); p.addScaledVector(n, -(f(p.x, p.y, p.z) - off) * .9); } return p; };
@@ -102,7 +108,9 @@ const bibTex = () => canvasTex(512, 512, (x, w, h) => {
 });
 
 const ORI = { down: s => [V(0, s, 0), V(0, 0, -1)], in: () => [V(1, 0, 0), V(0, 0, -1)], up: s => [V(0, -s, 0), V(0, 0, -1)], tip: s => [V(0, s, 0), V(0, .55, -.83)], high: () => [V(1, 0, 0), V(0, -.85, -.53)], lips: s => [V(0, s * .2, s * .98), V(0, -.98, .2)] };
-const oriQ = (n, s) => { const [X, Y] = ORI[n](s); X.addScaledVector(Y, -X.dot(Y)).normalize(); Y.normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, V().crossVectors(X, Y))); };
+// any other pose says where the fingers point and where the palm faces, for her left hand: [[x, y, z], [x, y, z]]; the right hand mirrors it
+const FN = ([f, p], s) => [V(-p[0], -s * p[1], -s * p[2]), V(-s * f[0], -f[1], -f[2])];
+const oriQ = (n, s) => { const [X, Y] = typeof n === 'string' ? ORI[n](s) : FN(n, s); Y.normalize(); X.addScaledVector(Y, -X.dot(Y)).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, V().crossVectors(X, Y))); };
 
 // the curls and the bandana knot run on the same physics as the apron ties: how hard they hold their shape, air drag, weight
 const CURL = { stiff: 7, drag: .15, grav: 5, lim: .34 }, KNOT = { stiff: 60, drag: .22, grav: 4 };
@@ -119,16 +127,17 @@ const WRAP = {}, wrap = r => WRAP[r = Math.round(r * 500) / 500] ||= FL.map(l =>
 });
 const thumbDir = (s, k, o) => { // the thumb lies along the hand when open and comes round the front when it closes: k 0 to 1, o how far apart it has to stay
   const A = V(-s * lerp(.25, lerp(.94, .99, o), k), -lerp(.76, lerp(.62, .12, o), k), lerp(.62, .34, k)), B = V(-s * lerp(.32, lerp(.35, .80, o), k), -lerp(.90, .92, k), lerp(.30, .10, k)); return [A.normalize(), B.normalize()]; };
-const DN = V(0, -1, 0), HQ = new THREE.Quaternion();
+const e01 = x => sstep(0, 1, x), DN = V(0, -1, 0), HQ = new THREE.Quaternion();
+export const HIP = { p: [.181, .926, .022], o: [[-.60, -.44, .66], [-.76, -.20, -.62]], fl: [.22, .38], pole: [1, -.10, -.35] };
 
 export class Clove {
   constructor(scene) {
     this.scene = scene; this.root = new THREE.Group(); scene.add(this.root); this.t = 0; this.pos = V(); this.yaw = 0; this.tyaw = 0; this.spin = 0; this.speed = 0; this.phase = 0; this.walk = 0; this.turn = 0;
     this.path = []; this.crouch = 0; this.lean = 0; this.tip = 0; this.tg = { crouch: 0, lean: 0, tip: 0 }; this.held = []; this.carry = null; this.cw = 0; this.look = null; this.ly = 0; this.lp = 0; this.talk = 0; this.mood = 'smile'; this.hop = 0; this.sway = V(); this.vel = V(); this.pv = V();
     this.face = { blinkL: 0, blinkR: 0, gx: 0, gy: 0, brow: 0, browA: 0, tilt: 0, open: .5, smile: 1, o: 0, happy: 0, blush: 0, flour: 0 }; this.nextBlink = 1.5; this.act = null; this.hand = { L: { w: 0, tw: 0, p: null, q: oriQ('down', 1), f: 0, a: FL.map(() => [.3, .4]), th: 0, to: 0, yw: 0 }, R: { w: 0, tw: 0, p: null, q: oriQ('down', -1), f: 0, a: FL.map(() => [.3, .4]), th: 0, to: 0, yw: 0 } }; this.onStep = null;
-    this.yawV = 0; this.al = 0; this.fp = { L: { ox: 0, oz: 0, oy: 0 }, R: { ox: 0, oz: 0, oy: 0 } }; this.off = V(); this.len = 0; this.dist = 0; this.line = []; this.hem = { L: { a: V(), v: V() }, R: { a: V(), v: V() } };
+    this.yawV = 0; this.al = 0; this.re = { m: 0, d: V(), dir: V(0, 0, 1) }; this.fp = { L: { ox: 0, oz: 0, oy: 0 }, R: { ox: 0, oz: 0, oy: 0 } }; this.off = V(); this.len = 0; this.dist = 0; this.line = []; this.hem = { L: { a: V(), v: V() }, R: { a: V(), v: V() } };
     this.blobs = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.MultiplyBlending, premultipliedAlpha: true, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec2 v; void main(){ v=position.xz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; uniform float k; void main(){ float d=clamp(1.-length(v),0.,1.); float a=smoothstep(0.,.75,d)*k; gl_FragColor=vec4(mix(vec3(1.),vec3(.42,.22,.20),a),1.); }' })); m.renderOrder = 1; this.root.parent.add(m); return m; });
-    this.rig(); this.body(); this.head(); this.aH = new Anchor(this.hc); this.aB = new Anchor(this.b.hips); this.ride = new Ride(.70, .36); this.hride = new Ride(.70, .60); this.hp = V(); this.rp = V(); this.ry = 0; this.hair(); this.apron();
+    this.rig(); this.body(); this.head(); this.aH = new Anchor(this.hc); this.aB = new Anchor(this.b.hips); this.ride = new Ride(.70, .36); this.hride = new Ride(.70, .60); this.hp = V(); this.rp = V(); this.ry = 0; this.hair(); this.apron(); this.frames = { hips: [this.b.hips, V(0, .80, 0)], chest: [this.b.chest, V(0, 1.06, 0)], head: [this.hc, V()] };
   }
   /* ----- skeleton ----- */
   rig() {
@@ -179,9 +188,10 @@ export class Clove {
   head() {
     const h = this.hc = new THREE.Group(); h.position.set(0, .188, .008); h.scale.setScalar(.94); this.b.headB.add(h);
     this.ftex = canvasTex(1024, 1024, x => paintFace(x, this.face)); this.fkey = '';
-    const g = sdfGeo(headF, [-.225, -.225, -.21], [.225, .235, .225], .0088, { uv: (x, y) => [x / FS + .5, y / FS + .5] }), n = g.attributes.normal, p = g.attributes.position, a = new Float32Array(n.count);
+    const g = sdfGeo(headF, [-.200, -.225, -.21], [.200, .235, .225], .0076, { uv: (x, y) => [x / FS + .5, y / FS + .5] }), n = g.attributes.normal, p = g.attributes.position, a = new Float32Array(n.count);
     for (let i = 0; i < n.count; i++) a[i] = sstep(.12, .3, n.getZ(i)) * sstep(.0, .03, p.getZ(i)); g.setAttribute('aFace', new THREE.BufferAttribute(a, 1));
     this.faceMat = toon({ color: C.skin, shade: C.skinS, face: this.ftex, rim: .5 }); h.add(part(g, { mat: this.faceMat, ink: C.skin }));
+    { const g = sdfGeo(earF, [.150, -.100, -.055], [.220, .030, .040], .0040), m = g.clone(); const P = m.attributes.position, N = m.attributes.normal, ix = m.index.array; for (let i = 0; i < P.count; i++) { P.setX(i, -P.getX(i)); N.setX(i, -N.getX(i)); } for (let i = 0; i < ix.length; i += 3) { const q = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = q; } for (const q of [g, m]) h.add(part(q, { color: C.skin, shade: C.skinS, rim: .5 })); for (const s of [-1, 1]) { const q = part(ball(1, 16), { color: '#e58a52', shade: '#c4642f', outline: false }); q.position.set(s * .1885, -.028, .0015); q.scale.set(.0065, .0235, .0155); h.add(q); } }
     for (const s of [-1, 1]) { const e = part(new THREE.TorusGeometry(.0135, .0036, 8, 20), { color: '#ffd05a', shade: '#d48a1c', gloss: 1, ow: .6 }); e.position.set(s * .200, -.098, .0); e.rotation.y = .5 * s; h.add(e); (this.ear ||= []).push(e); }
   }
   hair() {
@@ -249,13 +259,20 @@ export class Clove {
   stop() { this.path = []; this.arrive?.(false); this.arrive = null; }
   fit(p) { const d = Math.hypot(p.x - this.pos.x, p.z - this.pos.z); this.tg.crouch = clamp((.74 - p.y) * .52, 0, .32); this.tg.lean = clamp((d - .36) * 1.25, 0, .62) * (p.y > 1.4 ? .15 : 1) + this.tg.crouch * 1.5; this.tg.tip = clamp((p.y - 1.5) * .5, 0, .075); }
   rest() { this.tg.crouch = this.tg.lean = this.tg.tip = 0; }
-  // o.r: the radius of whatever the fingers close round, o.point / o.pinch: finger shapes, o.fix: keep the hand square instead of letting it follow the forearm
-  aim(n, p, ori = 'down', f = .35, o = {}) { const H = this.hand[n]; H.p = p; H.q = oriQ(ori, n === 'L' ? 1 : -1); H.tw = 1; H.tf = f; H.o = o; }
-  free(n) { for (const k of n ? [n] : ['L', 'R']) { const H = this.hand[k]; H.tw = 0; H.tf = 0; H.o = {}; } }
+  /* Put a hand somewhere. ori: a name from ORI, [fingers, palm], or a function giving either, asked every frame.
+     o.r: the radius of whatever the fingers close round, o.point / o.pinch: finger shapes, o.fl: [first, second] joint of all four, o.sp: how far they spread, o.wide: thumb out to the side,
+     o.fix: keep the hand square instead of letting it follow the forearm, o.pole: which way the elbow points (left arm, mirrored),
+     o.on: 'hips' | 'chest' | 'head': p and ori are in that part's own space (standing straight), so the hand stays on it whatever she does */
+  aim(n, p, ori = 'down', f = .35, o = {}) { const H = this.hand[n], fn = typeof ori === 'function'; H.p = p; H.of = fn ? ori : null; H.q = oriQ(fn ? ori() : ori, n === 'L' ? 1 : -1); H.tw = 1; H.tf = f; H.o = o; return p; }
+  free(n) { for (const k of n ? [n] : ['L', 'R']) { const H = this.hand[k], { on, pole, fix } = H.o || {}; H.tw = 0; H.tf = 0; H.o = { on, pole, fix }; } }
+  let(n, p) { if (this.hand[n].p === p) this.free(n); }   // let go, unless the hand has been given something else to do since
+  idleHand(n) { return !this.carry && !this.held.some(h => h.n === n); }
+  // hand on hip: the palm over the side of the waist, fingers round the front, thumb behind, elbow out
+  hip(n) { const s = n === 'L' ? 1 : -1; return this.aim(n, V(s * HIP.p[0], HIP.p[1], HIP.p[2]), HIP.o, 0, { on: 'hips', fl: HIP.fl, sp: .25, wide: 1, pole: HIP.pole }); }
   /* Hold something by its grip. The thing leads and the hand follows: give it a spot for its lip (h.at) and a tilt, and the arm works out the rest.
      o.grip: { x, y, z } where the fingers close, r how thick it is there, d how far the palm is from that point, az how much the hand may walk round it */
   hold(o, n, k = {}) { this.scene.add(o); const g = { x: 0, y: .05, z: 0, r: .04, az: .8, ...o.grip, ...k.grip }; g.d ??= g.r; const h = { o, n, g, G: V(g.x, g.y, g.z), lip: V(...(k.lip || o.lip || [0, 0, 0])), at: k.at || null, tilt: new THREE.Euler(...(k.tilt || [0, 0, 0])), Q: new THREE.Quaternion(), hq: new THREE.Quaternion(), c: V(), gz: 0, k: o.scale.x > .3 ? o.scale.x : 1 }; this.held.push(h); this.hand[n].o = {}; return h; }
-  drop(o) { for (const h of this.held) if (h.o === o) { const H = this.hand[h.n]; if (H.T) { H.p = H.T.clone(); H.q = H.tq.clone(); H.yw = 0; H.o = { fix: 1 }; } } this.held = this.held.filter(h => h.o !== o); }
+  drop(o) { for (const h of this.held) if (h.o === o) { const H = this.hand[h.n]; if (H.T) { H.p = H.T.clone(); H.q = H.tq.clone(); H.of = null; H.yw = 0; H.o = { fix: 1 }; } } this.held = this.held.filter(h => h.o !== o); }
 
   /* ----- per frame ----- */
   update(dt) {
@@ -272,17 +289,21 @@ export class Clove {
     const w = this.walk = damp(this.walk, clamp(gs / .95), 11, dt), A = w * lerp(.55, 1, clamp(gs / 1.15)), st = max(w, this.turn * .55 * (1 - w)), old = this.phase, rate = lerp(.80, 1.26, clamp(gs / 1.22)) * clamp(gs / .12) + this.turn * (1 - w) * 1.35 + .3 * w * (1 - clamp(gs / .12)); this.phase += dt * rate; if (this.onStep && st > .25 && Math.floor(old * 2 - .04) !== Math.floor(this.phase * 2 - .04)) this.onStep();
     const p = this.phase * 2 * PI, c1 = cos(p), br = sin(t * 1.9), idle = 1 - w, sh = sin(t * .62) * idle, s1 = sin(p - .25), bob = -cos(2 * p - .5) * A, bank = -this.yawV * gs * .010;
     this.crouch = damp(this.crouch, this.tg.crouch, 8, dt); this.lean = damp(this.lean, this.tg.lean, 8, dt); this.tip = damp(this.tip, this.tg.tip, 8, dt); this.cw = damp(this.cw, this.carry ? 1 : 0, 9, dt);
-    const a = this.act ? this.act(t) : {}, g = (k, d = 0) => a[k] ?? d;
+    const a = this.act ? this.act(t) : {}, g = (k, d = 0) => a[k] ?? d, hk = this.hk = damp(this.hk || 0, this.onHip ? idle : 0, 4.5, dt);
+    // when a hand cannot get to its target the body goes after it: a shoulder first, then a bend from the hips, the knees, the toes
+    const RE = this.re, E = RE.d; { let far = -1; const dir = V(); for (const n of ['L', 'R']) { const H = this.hand[n]; if (H.far === undefined || !(H.tw || this.held.some(h => h.n === n)) || H.tray) continue; far = max(far, H.far); dir.addScaledVector(H.fd, max(H.far + .06, .01)); }
+      RE.m = far > -1 ? clamp(RE.m + clamp(far, -.25, .30) * 14 * dt, 0, .55) : damp(RE.m, 0, 9, dt); if (far > -1) RE.dir.lerp(dir.normalize(), 1 - Math.exp(-11 * dt)); E.lerp(V().copy(RE.dir).multiplyScalar(RE.m), 1 - Math.exp(-15 * dt)); }
+    const bend = clamp(max(E.z, 0) * 2.7 + max(-E.y, 0) * .8, 0, 1.0), dip = clamp(-E.y * .9, 0, max(0, .42 - this.crouch)), rise = clamp(E.y * .55, 0, max(0, .085 - this.tip)), sideX = clamp(E.x, -.22, .22);
     this.root.position.set(this.pos.x, LG + this.hop + g('y'), this.pos.z); this.root.rotation.y = this.yaw + this.spin;
-    B.hips.position.set(.017 * s1 * A + .012 * sh + g('hx'), .792 + .004 * br * idle - this.crouch - .0125 * A + .0165 * bob + this.tip + g('hy'), -this.lean * .06 - this.crouch * .25);
-    B.hips.rotation.set(this.lean * .18 + .018 * A + this.al * .5, -.085 * c1 * A + .03 * sh, .046 * s1 * A + bank + .022 * sh + g('hz'));
-    B.spine.rotation.set(this.lean * .52 + .012 * br * idle + .012 * A + this.al * .6 + g('sx'), .055 * c1 * A + g('sy'), -.032 * s1 * A + bank * .5 - .018 * sh + g('sz'));
-    const hr = this.hand.R, hl = this.hand.L, tr = hr.w, tl = hl.w, yr = hr.T ? clamp((hr.T.y - this.root.position.y - .95) * 1.1, -.5, .8) * tr : 0, yl = hl.T ? clamp((hl.T.y - this.root.position.y - .95) * 1.1, -.5, .8) * tl : 0; this.rt = damp(this.rt || 0, (tr - tl) * .13, 7, dt); this.rz = damp(this.rz || 0, (yl - yr) * .085, 7, dt);
-    B.chest.rotation.set(this.lean * .40 + .018 * br * idle - .02 * this.cw, .085 * c1 * A + g('sy') * .8 + this.rt, -.022 * s1 * A - .012 * sh + g('sz') + this.rz);
+    B.hips.position.set(.017 * s1 * A + .012 * sh - .024 * hk + g('hx'), .792 + .004 * br * idle - this.crouch - dip - .0125 * A + .0165 * bob + this.tip + rise + g('hy'), -this.lean * .06 - this.crouch * .25 - dip * .22 + min(E.z * .25, .035)); B.hips.position.x += sideX * .35;
+    B.hips.rotation.set(bend * .46 + this.lean * .18 + .018 * A + this.al * .5, -.085 * c1 * A + .03 * sh, .046 * s1 * A + bank + .022 * sh - .055 * hk + g('hz'));
+    B.spine.rotation.set(bend * .34 + this.lean * .52 + .012 * br * idle + .012 * A + this.al * .6 + g('sx'), .055 * c1 * A + g('sy'), -.032 * s1 * A + bank * .5 - .018 * sh + .050 * hk - sideX * 1.1 + g('sz'));
+    const hr = this.hand.R, hl = this.hand.L, tr = hr.w, tl = hl.w, yr = hr.T ? clamp((hr.T.y - this.root.position.y - .95) * 1.1, -.5, .8) * tr : 0, yl = hl.T ? clamp((hl.T.y - this.root.position.y - .95) * 1.1, -.5, .8) * tl : 0; this.rt = damp(this.rt || 0, (tr - tl) * (.13 + clamp(E.z * 1.6, 0, .30)), 7, dt); this.rz = damp(this.rz || 0, (yl - yr) * .085, 7, dt);
+    B.chest.rotation.set(bend * .16 + this.lean * .40 + .018 * br * idle - .02 * this.cw, .085 * c1 * A + g('sy') * .8 + this.rt, -.022 * s1 * A - .012 * sh + .030 * hk + g('sz') + this.rz);
     // look at
     let ly = clamp(dy * .45, -.5, .5), lp = 0; if (this.look) { const q = V().copy(this.look).sub(this.root.position); const y = this.ang(Math.atan2(q.x, q.z) - this.yaw - this.spin); ly = abs(y) > 2.2 ? 0 : clamp(y, -1.05, 1.05); lp = clamp(-Math.atan2(q.y - 1.5, Math.hypot(q.x, q.z)), -.55, .55); }
     this.ly = damp(this.ly, ly, 5, dt); this.lp = damp(this.lp, lp, 5, dt); const yb = -(B.hips.rotation.y + B.spine.rotation.y + B.chest.rotation.y);
-    B.neck.rotation.set(this.lp * .35 - this.lean * .30 - .012 * A, (this.ly + yb) * .4, g('hr') * .4 - bank * .6); B.headB.rotation.set(this.lp * .65 - this.lean * .28 - this.al * .7 - .010 * bob + .012 * sin(t * 1.9 + .8) * idle + g('hp'), (this.ly + yb) * .6 + g('hw'), .006 * s1 * A - bank * .6 + .035 * sin(t * .62 + .5) * idle - this.ly * .10 + g('hr'));
+    B.neck.rotation.set(this.lp * .35 - this.lean * .30 - bend * .34 - .012 * A, (this.ly + yb) * .4, g('hr') * .4 - bank * .6); B.headB.rotation.set(this.lp * .65 - this.lean * .28 - bend * .30 - this.al * .7 - .010 * bob + .012 * sin(t * 1.9 + .8) * idle + g('hp'), (this.ly + yb) * .6 + g('hw'), .006 * s1 * A - bank * .6 + .035 * sin(t * .62 + .5) * idle - this.ly * .10 + g('hr'));
     // arms, forward kinematics
     const arm = (n, s) => { const sw = s * cos(p - .14), fw = .5 - .5 * s * cos(p - .5), H = B['ua' + n]; H.rotation.set((.27 * sw + .01) * A + .03 * br * idle + g('ax' + n), -s * .16 * fw * A + g('ay' + n), s * (.20 + .015 * br * idle) + s * g('az' + n)); B['fa' + n].rotation.set(-.40 + (.18 - .24 * fw) * A + g('el' + n), 0, -s * .06 + g('ez' + n)); B['ha' + n].rotation.set(.04 - .11 * s * cos(p - .9) * A + g('wx' + n), g('wy' + n), -s * .05 + g('wz' + n)); this.fingers(n, s, g('fi' + n), dt); }; arm('L', 1); arm('R', -1);
     this.root.updateMatrixWorld(true); const rq = this.root.getWorldQuaternion(new THREE.Quaternion());
@@ -310,19 +331,30 @@ export class Clove {
       B['hm' + n].rotation.set(-M.a.z / .27, 0, M.a.x / .27); B['hm' + n].updateMatrixWorld(true);
     }
     const cq = this.carry; for (const [n, s] of [['L', 1], ['R', -1]]) {
-      const H = this.hand[n], hd = this.held.find(h => h.n === n); let W = H.w = damp(H.w, H.tw, 11, dt), T = H.p && (typeof H.p === 'function' ? H.p() : H.p), q = H.q, roll = 0; const tray = this.cw > .02 && H.tw < .5;
+      const H = this.hand[n], hd = this.held.find(h => h.n === n), o = H.o || {}, w0 = max(H.w, H.tray ? this.cw : 0); let W = H.w = damp(H.w, H.tw, 11, dt), T = H.p && (typeof H.p === 'function' ? H.p() : H.p), q = H.q, bq = rq, roll = 0; const tray = H.tray = this.cw > .02 && H.tw < .5;
       if (tray) { W = max(W, this.cw); this.cl = cq || this.cl; T = V(s * this.cl.hw, this.cl.y + (this.cl.dy || 0) - .004 + .006 * bob, this.cl.z).applyMatrix4(this.root.matrixWorld); q = oriQ(this.cl.ori || 'in', s); }
       // the hand carries on in the line of the forearm as far as the job allows
-      const eb = B['fa' + n].getWorldPosition(V()), wr = B['ha' + n].getWorldPosition(V()).sub(eb).applyQuaternion(rq.clone().invert()), fy = Math.hypot(wr.x, wr.z) > .05 ? clamp(Math.atan2(wr.x, max(wr.z, .02)), -.9, .9) : 0;
+      const fa = w0 > .1 && H.D ? H.D : B['ha' + n].getWorldPosition(V()).sub(B['fa' + n].getWorldPosition(V())).normalize().applyQuaternion(rq.clone().invert()), fy = clamp(Math.hypot(fa.x, fa.z) * 2.2 - .5) * clamp(Math.atan2(fa.x, max(fa.z, .08)), -.8, .8);
       if (hd) { // work back from where the lip should be to where the palm has to go
         const G = hd.g; hd.gz = damp(hd.gz, fy * G.az * .7, 7, dt); hd.Q.setFromEuler(hd.tilt); hd.hq.setFromAxisAngle(V(0, 1, 0), hd.gz).multiply(oriQ(G.cup ? 'up' : G.pin ? 'down' : 'in', s)); G.pin ? hd.c.set(-s * .060, -.110, .026) : hd.c.set(-s * (G.d + PH - .002), PC, 0); q = hd.Q.clone().multiply(hd.hq); roll = clamp(abs(hd.tilt.z) / 1.5);
         const A = typeof hd.at === 'function' ? hd.at() : hd.at; if (A) T = V(0, -.075, 0).sub(hd.c).applyQuaternion(hd.hq).add(V().subVectors(hd.G, hd.lip).multiplyScalar(hd.k)).applyQuaternion(hd.Q).applyQuaternion(rq).add(A);
-      } else if (!tray) { H.yw = damp(H.yw, H.o?.fix ? 0 : fy * .6, 8, dt); q = HQ.setFromAxisAngle(V(0, 1, 0), H.yw).clone().multiply(q); }
-      if (T) { H.T = T; H.tq = q.clone(); }
-      if (W >= .004 && T) {
-        const u = B['ua' + n], l = B['fa' + n], h = B['ha' + n], q0 = u.quaternion.clone(), q1 = l.quaternion.clone(), q2 = h.quaternion.clone();
-        const wq = rq.clone().multiply(q), wrist = V(0, .075, 0).applyQuaternion(wq).add(T), pole = V(s * lerp(.62, 1.05, roll), lerp(-.62, .10, roll), lerp(-.5, -.25, roll)).normalize().applyQuaternion(rq);
-        this.ik(u, l, h, wrist, pole, -1); this.setWorldQ(h, wq); const e = sstep(0, 1, W); u.quaternion.copy(q0.slerp(u.quaternion, e)); l.quaternion.copy(q1.slerp(l.quaternion, e)); h.quaternion.copy(q2.slerp(h.quaternion, e));
+      } else if (!tray) {
+        if (H.of) q = oriQ(H.of(), s); if (o.on && T) { const [nd, at] = this.frames[o.on]; T = V().copy(T).sub(at).applyMatrix4(nd.matrixWorld); bq = nd.getWorldQuaternion(new THREE.Quaternion()); }
+        H.yw = damp(H.yw, o.fix || o.on ? 0 : fy * .6, 8, dt); q = HQ.setFromAxisAngle(V(0, 1, 0), H.yw).clone().multiply(q);
+      }
+      if (T) { // a hand that is already up travels to its next job instead of jumping there
+        const src = hd || (tray ? this.cl : H.p); let wq = bq.clone().multiply(q); H.T0 = T; if (src !== H.src) { H.src = src; H.bl = 1; if (w0 > .15 && H.lT) { H.fT = H.lT; H.fq = H.tq; H.bl = 0; H.bd = clamp(.12 + this.root.localToWorld(H.lT.clone()).distanceTo(T) * .5, .12, .32); } }
+        if (H.bl < 1) { H.bl = min(1, H.bl + dt / H.bd); const e = sstep(0, 1, H.bl); T = this.root.localToWorld(H.fT.clone()).lerp(T, e); wq = rq.clone().multiply(H.fq).slerp(wq, e); }
+        // no wrist folds back further than a wrist can: past that the fingers dip towards the line of the forearm, round the point they touch
+        { const D = fa.clone().applyQuaternion(rq), F = V(0, -1, 0).applyQuaternion(wq), ex = hd || tray || o.fix || w0 < .1 ? 0 : max(0, Math.acos(clamp(F.dot(D), -1, 1)) - 1.02); H.dip = damp(H.dip || 0, clamp((H.dip || 0) + ex * .5 - (ex ? 0 : .05), 0, .9), 14, dt); if (H.dip > .004) { const ax = V().crossVectors(F, D); if (ax.lengthSq() > 1e-4) wq = new THREE.Quaternion().setFromAxisAngle(ax.normalize(), H.dip).multiply(wq); } }
+        H.T = T; H.lT = this.root.worldToLocal(T.clone()); H.tq = rq.clone().invert().multiply(wq);
+        const ua = B['ua' + n], fd = V(0, .075, 0).applyQuaternion(bq.clone().multiply(q)).add(H.T0).sub(ua.getWorldPosition(V())), len = fd.length(); H.far = len - .418; H.fd = fd.divideScalar(len).applyQuaternion(rq.clone().invert());
+        const cl = clamp((H.far + .05) / .06) * e01(W), go = V(H.fd.x * .4, max(H.fd.y, -.2) * .8, max(H.fd.z, 0)).multiplyScalar(.042 * cl).applyQuaternion(B.chest.quaternion.clone().premultiply(B.spine.quaternion).premultiply(B.hips.quaternion).invert()); ua.position.lerp(V(s * SH, SY - 1.06, 0).add(go), 1 - Math.exp(-14 * dt)); ua.updateMatrixWorld(true);
+        const pl = (hd?.g.cup ? V(s * .22, -1, -.22) : o.pole && !tray && !hd ? V(s * o.pole[0], o.pole[1], o.pole[2]) : V(s * lerp(.62, 1.05, roll), lerp(-.62, .10, roll), lerp(-.5, -.25, roll))).normalize(); H.pl = H.pl && w0 > .15 ? H.pl.lerp(pl, 1 - Math.exp(-12 * dt)) : pl;
+        if (W >= .004) {
+          const u = B['ua' + n], l = B['fa' + n], h = B['ha' + n], q0 = u.quaternion.clone(), q1 = l.quaternion.clone(), q2 = h.quaternion.clone(), wrist = V(0, .075, 0).applyQuaternion(wq).add(T);
+          this.ik(u, l, h, wrist, H.pl.clone().normalize().applyQuaternion(rq), -1); this.setWorldQ(h, wq); H.D = h.getWorldPosition(V()).sub(l.getWorldPosition(V())).normalize().applyQuaternion(rq.clone().invert()); const e = sstep(0, 1, W); u.quaternion.copy(q0.slerp(u.quaternion, e)); l.quaternion.copy(q1.slerp(l.quaternion, e)); h.quaternion.copy(q2.slerp(h.quaternion, e));
+        }
       }
       const hq = B['ha' + n].quaternion; let tw = 2 * Math.atan2(hq.y, hq.w); tw = this.ang(tw); B['tw' + n].rotation.y = tw * .55; B['ua' + n].updateMatrixWorld(true);
     }
@@ -348,10 +380,10 @@ export class Clove {
   fingers(n, s, x, dt) {
     const H = this.hand[n], B = this.b, hd = this.held.find(h => h.n === n), o = H.o || {}, r = hd ? hd.g.pin ? undefined : hd.g.r : o.r; H.f = damp(H.f, H.tf || 0, 12, dt); const f = H.f + x, W = r !== undefined ? wrap(r) : null, pt = o.point, pn = o.pinch || hd?.g.pin;
     for (let k = 0; k < 4; k++) {
-      const j = 3 - k; let a = .16 + .055 * j + f * (.92 + .10 * j), b = .26 + .05 * j + f * (1.20 + .06 * j); { const m = (1 - clamp(f * 2)) * .055 * sin(this.t * (.7 + .13 * k) + k * 1.4 + s); a += m; b += m * 1.3; } if (W) [a, b] = W[k]; if (pt) [a, b] = k === 3 ? [.05, .10] : [1.25, 1.45]; if (pn) [a, b] = k === 3 ? [.86, .62] : k === 2 ? [.98, .72] : [.70 - .1 * j, .62];
-      const q = H.a[k], e = 15 - 2.2 * j; q[0] = damp(q[0], clamp(a, -.12, 1.65), e, dt); q[1] = damp(q[1], clamp(b, 0, 1.7), e, dt); const sp = clamp(1 - q[0] * 1.3) * .5; B['f' + n + k].rotation.set((k - 1.5) * -.10 * sp, 0, -s * q[0], 'ZXY'); B['g' + n + k].rotation.set(0, 0, -s * q[1]);
+      const j = 3 - k; let a = .16 + .055 * j + f * (.92 + .10 * j), b = .26 + .05 * j + f * (1.20 + .06 * j); { const m = (1 - clamp(f * 2)) * .055 * sin(this.t * (.7 + .13 * k) + k * 1.4 + s); a += m; b += m * 1.3; } if (W) [a, b] = W[k]; if (o.fl && !hd) { [a, b] = o.fl; a += .02 * j; b += .02 * j; } if (pt) [a, b] = k === 3 ? [.05, .10] : [1.25, 1.45]; if (pn) [a, b] = k === 3 ? [.86, .62] : k === 2 ? [.98, .72] : [.70 - .1 * j, .62];
+      const q = H.a[k], e = 15 - 2.2 * j; q[0] = damp(q[0], clamp(a, -.12, 1.65), e, dt); q[1] = damp(q[1], clamp(b, 0, 1.7), e, dt); const sp = H.sp = damp(H.sp ?? .4, o.sp ?? clamp(1 - q[0] * 1.3) * .5, 12, dt / 4); B['f' + n + k].rotation.set((k - 1.5) * -.10 * sp, 0, -s * q[0], 'ZXY'); B['g' + n + k].rotation.set(0, 0, -s * q[1]);
     }
-    H.th = damp(H.th, W || pt || pn ? 1 : clamp(.10 + f * .95), 12, dt); H.to = damp(H.to, W ? clamp((r - .008) / .045) : pn ? .10 : .25, 12, dt); const [A, Bd] = thumbDir(s, H.th, H.to), qa = new THREE.Quaternion().setFromUnitVectors(DN, A); B['t' + n].quaternion.copy(qa); B['u' + n].quaternion.setFromUnitVectors(DN, Bd.applyQuaternion(qa.clone().invert()));
+    H.th = damp(H.th, W || pt || pn ? 1 : clamp(.10 + f * .95), 12, dt); H.to = damp(H.to, W ? clamp((r - .008) / .045) : pn ? .10 : .25, 12, dt); H.wd = damp(H.wd || 0, o.wide && !hd ? o.wide : 0, 12, dt); const [A, Bd] = thumbDir(s, H.th, H.to); if (H.wd > .01) { A.lerp(V(-s * .10, -.36, .93), H.wd).normalize(); Bd.lerp(V(-s * .22, -.80, .56), H.wd).normalize(); } const qa = new THREE.Quaternion().setFromUnitVectors(DN, A); B['t' + n].quaternion.copy(qa); B['u' + n].quaternion.setFromUnitVectors(DN, Bd.applyQuaternion(qa.clone().invert()));
   }
   ang(a) { return a - Math.round(a / (2 * PI)) * 2 * PI; }
   setWorldQ(b, q) { b.quaternion.copy(b.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q)); b.updateMatrixWorld(true); }

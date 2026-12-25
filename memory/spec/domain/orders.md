@@ -8,6 +8,8 @@ Related documents:
 
 - [Mini-games](mini-games.md): What happens inside the steps. Read this for controls and stars.
 - [Delivery ride](delivery-ride.md): The end of the cinnamon rolls. Read this for the bike round.
+- [Grocery trip](grocery-trip.md): The start of the birthday cake. Read this for the shopping.
+- [Easter eggs](easter-eggs.md): What else can be clicked. Read this for the surprises in each order.
 - [GS1 Play every order](../testing/scenarios/gs1-play-every-order.md): How to prove all four can be finished. Read this after changing a step.
 
 ## The four orders
@@ -15,7 +17,7 @@ Related documents:
 | Order | Id | Steps on the ticket | Ends with |
 | --- | --- | --- | --- |
 | Cinnamon rolls | `rolls` | flour, cinnamon, mix, bake, ice, box up and deliver | the bike ride |
-| Birthday cake | `cake` | eggs, whisk, bake two sponges, stack and frost, strawberries, candles, dark and light up | blowing out the candles |
+| Birthday cake | `cake` | the grocer's, whisk, bake two sponges, stack and frost, strawberries, candles, dark and light up | blowing out the candles |
 | Gingerbread house | `ginger` | honey, mix, cut and bake, build, sweets, decorate, put it in the window | the house on the sill |
 | A loaf for Loaf | `bread` | flour and salt, knead, find a warm spot, rise, shape a cat, bake, show Loaf | the cat meeting himself |
 

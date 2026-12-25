@@ -37,6 +37,16 @@ Object.assign(__g.F, { milk: 1, cat: 1, flour: 2, cinn: 2, dough: 1, tray: 'box'
 __g.O.sync();
 ```
 
+## Shopping done
+
+The cake order after the grocery trip; the next click is the mixer.
+
+```js
+await __g.lay('cake', 1);
+Object.assign(__g.F, { shop: 1, eggs: 1, berry: 1, candle: 1 });
+__g.O.sync();
+```
+
 ## Milk for the cat
 
 Clove has the milk in her pocket; the next click is Loaf. Good for looking at a pour.

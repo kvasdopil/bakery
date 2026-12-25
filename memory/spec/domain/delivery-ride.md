@@ -6,6 +6,7 @@ The bike round that ends the cinnamon rolls: through town with Loaf in the baske
 
 Related documents:
 
+- [Grocery trip](grocery-trip.md): The same town on foot. Read this before changing its size, its camera or the greengrocer's plot.
 - [Orders](orders.md): Every order ends at the chalkboard, this one too. Read this for the ending.
 - [GS2 The ride ends at the chalkboard](../testing/scenarios/gs2-ride-ends-at-the-chalkboard.md): How to check it. Read this after changing the ride or the ending.
 

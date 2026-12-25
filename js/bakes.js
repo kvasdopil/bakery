@@ -7,7 +7,7 @@ import { K, pan, jar } from './bakery.js';
 import { FROST, GLAZE, SNOW, of, paint, crumbs, sweet } from './flavours.js';
 
 const { sin, cos, PI, abs, min, max, sqrt, atan2, hypot } = Math, Q = PI / 2;
-const ZB = -2.3, SILL = WIN.y - WIN.h - .045;
+const ZB = -2.3;
 export const SWEET = ['#f4631d', '#ffd05a', '#5f9a55', '#e23a25', '#fff3df'];
 const glow = (r, g, b) => new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b) });   // brighter than 1 so the bloom picks it up
 const rcyl = (x, y, z, R, y0, y1, r) => { const a = hypot(x, z) - R + r, b = abs(y - (y0 + y1) / 2) - (y1 - y0) / 2 + r; return hypot(max(a, 0), max(b, 0)) + min(max(a, b), 0) - r; };
@@ -147,13 +147,10 @@ export function bakes(scene, W) {
   W.egg = add(egg()); W.yolk = add(part(ball(.021, 14), { color: '#ffb52e', shade: '#e07f12', gloss: 1 })); W.blob = add(part(ball(.062, 18), { color: DOUGH, shade: '#dcb986' })); W.spat = add(spatula()); W.match = add(match()); W.jug = add(jug());
   // where a hand closes round each tool, and where things leave it
   W.shaker.grip = { y: .048, r: .056 }; W.shaker.lip = [.020, .138, 0]; W.egg.grip = { y: .043, pin: 1 }; W.spat.grip = { y: .046, r: .012, d: .010, az: .5 }; W.match.grip = { y: -.006, pin: 1 }; W.jug.grip = { x: -.072, y: .050, r: .010, d: .012, az: .3 }; W.jug.lip = [-.046, .099, 0];
-  W.candleBox = add(candles(), ...sh); W.honey = add(honey(), ...sh); W.salt = add(salt(), ...sh); W.honey.rotation.y = -.3; W.salt.scale.setScalar(1.15);
-  /* strawberry pot on the windowsill */
-  { const G = W.pot = new THREE.Group(), B = new Batch(), leaf = (l, w) => sweep(8, 8, t => V(0, t * l - t * t * l * .55, t * t * l * .7), t => { const k = sin(PI * clamp(.06 + t * .9)); return [w * k + .001, .004]; }, { up: t => V(0, .3 + t, -.9 + t * .3) }), R = rng(12); B.add(lathe([[0, 0], [.055, 0], [.070, .075], [.078, .078], [.080, .096], [.066, .096], [.06, .085], [0, .085]]), K.cream).add(lathe([[.0785, .079], [.0815, .088], [.0805, .0965]]), K.orange, [0, 0, 0], [0, 0, 0], 1, { ol: 0 }); for (let i = 0; i < 15; i++) { const a = i * 2.4, k = .75 + R() * .5; B.add(leaf(.15 * k, .034 * k), i % 3 ? '#4f8a4c' : '#6ba657', [cos(a) * .025, .085, sin(a) * .025], [0, a, 0], 1, { ol: .7 }); } G.add(B.build());
-    G.fruit = [[-.085, .045, .055], [-.030, .020, .088], [.038, .050, .085], [.088, .030, .050], [.0, .085, .080]].map(([x, y, z], i) => { const b = berry(); b.position.set(x, y, z); b.scale.setScalar(1.45); b.rotation.set(.25, i, (i - 2) * .1); G.add(b); return b; }); add(G, WIN.x + .02, SILL, ZB + .165); }
-  W.hat = partyHat(); W.hat.position.set(-.006, .060, .0); W.hat.rotation.set(0, 0, .10); W.hat.visible = false; W.cat.head.add(W.hat);
+  W.honey = add(honey(), ...sh); W.salt = add(salt(), ...sh); W.honey.rotation.y = -.3; W.salt.scale.setScalar(1.15);
+  W.hat = partyHat(); W.hat.name = 'hat'; W.hat.position.set(-.006, .060, .0); W.hat.rotation.set(0, 0, .10); W.hat.visible = false; W.cat.head.add(W.hat);
   /* snow outside the window */
   { const n = 220, p = new Float32Array(n * 3), s = new Float32Array(n), R = rng(8); for (let i = 0; i < n; i++) { p.set([lerp(-4.0, -.4, R()), R() * 2.4, lerp(ZB - 1.7, ZB - .12, R())], i * 3); s[i] = R(); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('s', new THREE.BufferAttribute(s, 1));
     W.snow = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTime: U.uTime, uPx: U.uPx, uOn: { value: 0 } }, vertexShader: 'attribute float s; uniform float uTime,uPx; void main(){ vec3 p=position; p.y=.75+mod(p.y-uTime*(.22+.20*s),2.4); p.x+=sin(uTime*(.5+s)+s*50.)*.09; vec4 m=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*m; gl_PointSize=(.016+.024*s)/(uPx*-m.z)*2.; }', fragmentShader: 'uniform float uOn; void main(){ float d=length(gl_PointCoord-.5); gl_FragColor=vec4(1.,1.,1.,smoothstep(.5,.40,d)*uOn); }' })); W.snow.frustumCulled = false; W.snow.visible = false; scene.add(W.snow); }
-  W.extra = [W.log, W.cut, W.shaker, W.cake, W.tins, W.panels, W.house, W.cbread, W.prove, W.mound, W.egg, W.yolk, W.blob, W.spat, W.match, W.jug, W.candleBox, W.honey, W.salt, W.pot];
+  W.extra = [W.log, W.cut, W.shaker, W.cake, W.tins, W.panels, W.house, W.cbread, W.prove, W.mound, W.egg, W.yolk, W.blob, W.spat, W.match, W.jug, W.honey, W.salt];
 }

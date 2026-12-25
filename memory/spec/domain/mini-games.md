@@ -25,7 +25,7 @@ A soft squeeze plays while icing flows onto an unfinished roll. It fades when th
 | Order | Games, by id | Choices |
 | --- | --- | --- |
 | Rolls | `stir`, `roll`, `slice`, `ice`, `bike` | icing, topping, bike |
-| Cake | `stir`, `spread`, `glaze`, `roses`, `light`, `song`, `blow` | cream, drip, Loaf's age |
+| Cake | `shop`, `sneak`, `stir`, `spread`, `glaze`, `roses`, `light`, `song`, `blow` | cream, drip, Loaf's age |
 | Gingerbread | `honey`, `stir`, `roll`, `cut`, `build`, `roof`, `sweets` | snow colour |
 | Loaf | `knead`, `stroke`, `pat`, `slash` | face, crust |
 

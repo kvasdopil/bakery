@@ -13,7 +13,7 @@ Related documents:
 
 - **Clove**, the baker: curly dark hair in a high puff with loose ringlets, an orange bandana, a white tee, a green apron with ties, mustard trousers and orange clogs. Dry, kind, short sentences.
 - **Loaf**, the cat. Mostly in the way.
-- **The bakery**, one room, and **the town**, seen on the bike ride.
+- **The bakery**, one room, and **the town**, seen on the bike ride and the walk to the grocer.
 
 ## What the player does
 
