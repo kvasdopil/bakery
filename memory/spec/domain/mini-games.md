@@ -20,6 +20,8 @@ Related documents:
 
 ## The games
 
+Piping icing on the rolls is quiet. Each roll pops once when fully iced.
+
 | Order | Games, by id | Choices |
 | --- | --- | --- |
 | Rolls | `stir`, `roll`, `slice`, `ice`, `bike` | icing, topping, bike |
