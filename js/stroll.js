@@ -84,7 +84,8 @@ export function stroll(k, t) {
   api.step = dt => {
     T += dt; const c = W.cat; c.position.copy(bk.steer.localToWorld(V(0, .862, .085))); c.scale.setScalar(.80); c.rotation.set(0, bk.rotation.y + bk.steer.rotation.y - Q, 0); W.catYaw = clamp((C.pos.x - c.position.x) * -.35, -.6, .6) + .15 * sin(T * .8);
     if (ring > 0) { ring = Math.max(0, ring - dt * 1.8); mark.scale.setScalar(.5 + (1 - ring) * 1.4); mark.material.opacity = ring; }
-    if (live) for (const id in hot) { const [x, y] = PG.scr(hot[id].top), b = hot[id].b, on = x > 20 && x < k.vw - 20; b.style.visibility = on ? '' : 'hidden'; if (on) b.style.transform = `translate(${x.toFixed(1)}px,${(y).toFixed(1)}px)`; }
+    if (live) { const [hx, hy] = PG.scr(V(C.pos.x, 2.05, C.pos.z)), fy = PG.scr(V(C.pos.x, 0, C.pos.z))[1];   // no dot on top of her
+      for (const id in hot) { const [x, y] = PG.scr(hot[id].top), b = hot[id].b, on = x > 20 && x < k.vw - 20 && !(y > hy && y < fy && Math.abs(x - hx) < (fy - hy) * .17 + 14); b.style.visibility = on ? '' : 'hidden'; if (on) b.style.transform = `translate(${x.toFixed(1)}px,${(y).toFixed(1)}px)`; } }
     frame();
   };
   return api;
