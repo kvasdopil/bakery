@@ -15,12 +15,11 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
+# two jobs on purpose: in one job the deploy step can look for the artifact before GitHub lists it,
+# and a failed deploy can be re-run on its own without uploading a second copy
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
 
@@ -39,5 +38,13 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v5
