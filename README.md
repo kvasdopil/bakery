@@ -32,3 +32,7 @@ Then go to http://localhost:8743. three.js and the Gluten font load from a CDN, 
 ## Deploying
 
 Every push to `main` goes live through [`.github/workflows/pages.yml`](.github/workflows/pages.yml).
+
+## How it works, and why
+
+The rules of the game, the decisions behind it and how to check a change are in [`memory/`](memory/index.md).

@@ -1,0 +1,18 @@
+# Delivery Ride
+
+Status: Active (2026-12-25)
+
+The bike round that ends the cinnamon rolls: through town with Loaf in the basket, four doorsteps, home again.
+
+Related documents:
+
+- [Orders](orders.md): Every order ends at the chalkboard, this one too. Read this for the ending.
+- [GS2 The ride ends at the chalkboard](../testing/scenarios/gs2-ride-ends-at-the-chalkboard.md): How to check it. Read this after changing the ride or the ending.
+
+## Rules
+
+- It starts at the shop door once the rolls are boxed. The map on the wall starts the same ride for fun, off the record.
+- The player picks a bike colour, points where to go, and clicks by a door to toss a parcel. Clove keeps to the streets by herself.
+- The bar is how warm the rolls still are, and it is the score.
+- After the fourth delivery there is a short cheer in the street, then the shop, with Clove already at the chalkboard.
+- The town is built on the first ride and kept after that. The bakery is hidden while she is out, and Loaf goes back to where he was.

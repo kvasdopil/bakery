@@ -1,0 +1,25 @@
+# Look
+
+Status: Active (2026-12-25)
+
+Simple cel shading with inked outlines, warm morning light, a storybook bakery.
+
+Related documents:
+
+- [Architecture](../project/architecture.md): Which module builds what. Read this for where a new prop goes.
+- [ADR 0002 Everything is built from code](../../adr/0002-everything-is-built-from-code.md): Why props are shapes in code. Read this before importing a model.
+
+## Rules
+
+- **Every surface uses `toon()` and every solid thing has an `ink()` outline.** Small or flat details use a thinner line or none.
+- **Two tones and a soft edge.** Shade shifts in hue as well as getting darker.
+- **A light painted wash** varies each colour by a few per cent, and upright things get slightly deeper towards the floor.
+- **The palette:** teal walls and cabinets, orange for what matters, green for Clove and the door, cream and warm wood for the rest. What can be clicked should not have to compete with decoration.
+- **Light comes from somewhere:** the window throws the sun patch, lamps and the oven make pools, fairy lights matter most in the dark cake scene.
+- **Contact shadows** sit under her feet, tight when planted, faint when lifted.
+
+## Limits
+
+- The default view held about 350 draw calls and 1.4 million triangles on 2026-12-25, under 4 ms a frame on a recent Mac. Batch what does not move.
+- If frames stay slow, the game lowers its own resolution and then drops the bloom.
+- A shader must not divide by zero or take a power of a negative number: one bad pixel in an additive layer turns into a black block once the bloom spreads it.
